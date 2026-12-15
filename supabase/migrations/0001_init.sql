@@ -123,8 +123,8 @@ begin
     raise exception 'Documents cannot be deleted. Drafts are moved to the archive instead.';
   end if;
 
-  if old.status = 'final' then
-    -- a finalized document may only be archived (deactivated) with a label; content is frozen
+  if old.finalized_at is not null then
+    -- once finalized, content is frozen forever; it may only be archived (deactivated) with a label
     if new.content is distinct from old.content
        or new.title is distinct from old.title
        or new.style is distinct from old.style
