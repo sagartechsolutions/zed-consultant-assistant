@@ -8,7 +8,7 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const RESEND = Deno.env.get("RESEND_API_KEY");
 const MAIL_FROM = Deno.env.get("MAIL_FROM");
-const APP_URL = Deno.env.get("APP_URL") ?? "https://zed-assistant.vercel.app";
+const APP_URL = Deno.env.get("APP_URL") ?? "https://zedassist.sagartechsolutions.in";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
