@@ -64,7 +64,9 @@ sentences across companies, and stays under the consultant's control until final
 - `src/lib/zed/sectors.ts`: sector items from the official ZED guidance documents for NIC divisions 10–33.
   Set the sector on a project to steer documents towards what assessors in that sector check.
 - Document numbers follow `PREFIX/ref/CODE`, e.g. `SE/3.2.1/HIRA`. Registers print landscape; High/Medium/Low cells are coloured.
-- Run the migrations in order: `0001_init.sql`, `0002_sector_docno.sql`, `0003_portal_entries.sql`, `0004_docno_pattern_subject.sql`, `0005_team_letterhead.sql`.
+- Run the migrations in order: `0001_init.sql`, `0002_sector_docno.sql`, `0003_portal_entries.sql`, `0004_docno_pattern_subject.sql`, `0005_team_letterhead.sql`, `0006_project_insert_fix.sql`, `0007_admin.sql`.
+- The first consultant to sign up becomes the admin. Admins open **Admin** in the header to see every MSME project, change roles, switch access off or on, and see AI usage. At least one active admin is always kept.
+- M1 has no documents: consultants enter observations per parameter and the AI polishes them into portal text. Documents are generated for M2 and M3 only.
 
 ## Portal text (M1, M2, M3)
 
