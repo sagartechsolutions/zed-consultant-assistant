@@ -26,7 +26,7 @@ sentences across companies, and stays under the consultant's control until final
 - Download a whole milestone as one ZIP: Word files in one folder per parameter, plus the portal text as a Word file ("Final only" option too)
 - Portal "Basic Information" KPI numbers per milestone, with the M1 baseline shown at M2/M3, calculated LTIFR/OTIF/renewable share, and Copy buttons. The numbers feed the portal remarks
 
-Not yet: AE ZED import.
+- Import from AE ZED on the New MSME page: the consultant signs in with their AE ZED login, searches an MSME, and the form plus profile notes (AE ZED notes and visit work-done) are filled. Needs `NEXT_PUBLIC_AEZED_SUPABASE_PUBLISHABLE_KEY` set in the hosting settings.
 
 ## Token saving
 

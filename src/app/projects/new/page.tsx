@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { SECTORS } from "@/lib/zed/sectors";
 import { companyPrefix } from "@/lib/zed/prefix";
+import { AeZedImport, type AeZedImportResult } from "@/components/AeZedImport";
 
 const PATTERNS = ["{PREFIX}/{PP}/{CODE}/{REF}", "{PREFIX}/{REF}/{CODE}", "{PREFIX}-ZED-{REF}-{CODE}"];
 const sample = (p: string, prefix: string) => p.replace("{PREFIX}", prefix).replace("{PP}", "03").replace("{CODE}", "HIRA").replace("{REF}", "3.2.1");
@@ -14,6 +15,15 @@ export default function NewProject() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [imported, setImported] = useState<AeZedImportResult | null>(null);
+  const m = imported?.msme;
+  const size = m?.msme_category?.toLowerCase().match(/micro|small|medium/)?.[0] ?? "";
+  const fullAddress = m ? [m.address, m.city, m.district, m.state, m.pincode].filter((x, i, a) => x && !a.slice(0, i).some((y) => y && String(y).toLowerCase().includes(String(x).toLowerCase()))).join(", ") : "";
+
+  function onImport(r: AeZedImportResult) {
+    setImported(r);
+    setName(r.msme.msme_name);
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,6 +45,13 @@ export default function NewProject() {
       contact_person: f.get("contact_person") || null,
       contact_phone: f.get("contact_phone") || null,
       contact_email: f.get("contact_email") || null,
+      ...(imported ? {
+        ae_zed_record: imported.msme,
+        profile_sources: [
+          ...(imported.msme.notes ? [imported.msme.notes] : []),
+          ...imported.visitNotes,
+        ].map((text) => ({ text, source: "AE ZED", at: new Date().toISOString() })),
+      } : {}),
     }).select("id").single();
     setBusy(false);
     if (error) return setErr(error.message);
@@ -47,26 +64,25 @@ export default function NewProject() {
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
         <h1 className="mb-1 text-2xl font-bold">New MSME project</h1>
         <p className="mb-5 text-sm text-gray-500">Only the MSME name is required. Everything else can be added later.</p>
-        <div className="card mb-4 flex items-center justify-between gap-3 bg-brand-50/50 p-4">
-          <div>
-            <p className="font-semibold">Import from AE ZED</p>
-            <p className="text-sm text-gray-600">Pull this MSME&apos;s details from zed.sagartechsolutions.in. Coming once the data connection is set up.</p>
-          </div>
-          <button className="btn-secondary" disabled>Import</button>
-        </div>
-        <form onSubmit={submit} className="card grid gap-4 p-5 sm:grid-cols-2">
+        <AeZedImport onPick={onImport} />
+        {imported && (
+          <p className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">
+            Filled from AE ZED: {imported.msme.msme_name}{imported.visitNotes.length ? ` (with ${imported.visitNotes.length} visit notes for the company profile)` : ""}. Check and edit below, then create.
+          </p>
+        )}
+        <form key={m?.id ?? "blank"} onSubmit={submit} className="card grid gap-4 p-5 sm:grid-cols-2">
           <div className="sm:col-span-2"><label className="label">MSME name *</label><input name="msme_name" className="input" required value={name} onChange={(e) => setName(e.target.value)} /></div>
-          <div><label className="label">Udyam registration number</label><input name="udyam_number" className="input" placeholder="UDYAM-MH-00-0000000" /></div>
-          <div><label className="label">ZED ID</label><input name="zed_id" className="input" /></div>
+          <div><label className="label">Udyam registration number</label><input name="udyam_number" className="input" defaultValue={m?.udyam_no ?? ""} placeholder="UDYAM-MH-00-0000000" /></div>
+          <div><label className="label">ZED ID</label><input name="zed_id" className="input" defaultValue={m?.zed_id ?? ""} /></div>
           <div>
             <label className="label">Enterprise size</label>
-            <select name="enterprise_size" className="input" defaultValue="">
+            <select name="enterprise_size" className="input" defaultValue={size}>
               <option value="">Select</option><option value="micro">Micro</option><option value="small">Small</option><option value="medium">Medium</option>
             </select>
           </div>
           <div>
             <label className="label">Target certification</label>
-            <select name="target_level" className="input" defaultValue="silver">
+            <select name="target_level" className="input" defaultValue={m?.zed_level === "gold" ? "gold" : "silver"}>
               <option value="silver">Silver (14 parameters)</option><option value="gold">Gold (20 parameters)</option>
             </select>
           </div>
@@ -88,10 +104,10 @@ export default function NewProject() {
               {PATTERNS.map((p) => <option key={p} value={p}>{sample(p, name ? companyPrefix(name) : "SE")}</option>)}
             </select>
           </div>
-          <div className="sm:col-span-2"><label className="label">Factory address</label><textarea name="address" className="input" rows={2} /></div>
-          <div><label className="label">Contact person</label><input name="contact_person" className="input" /></div>
-          <div><label className="label">Phone</label><input name="contact_phone" className="input" inputMode="tel" /></div>
-          <div className="sm:col-span-2"><label className="label">Email</label><input name="contact_email" type="email" className="input" /></div>
+          <div className="sm:col-span-2"><label className="label">Factory address</label><textarea name="address" className="input" rows={2} defaultValue={fullAddress} /></div>
+          <div><label className="label">Contact person</label><input name="contact_person" className="input" defaultValue={m?.contact_person ?? ""} /></div>
+          <div><label className="label">Phone</label><input name="contact_phone" className="input" inputMode="tel" defaultValue={m?.mobile ?? ""} /></div>
+          <div className="sm:col-span-2"><label className="label">Email</label><input name="contact_email" type="email" className="input" defaultValue={m?.email ?? ""} /></div>
           {err && <p className="sm:col-span-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
           <div className="sm:col-span-2 flex justify-end gap-2">
             <button type="button" className="btn-secondary" onClick={() => router.back()}>Cancel</button>
