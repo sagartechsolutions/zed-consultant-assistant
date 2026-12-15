@@ -1,6 +1,7 @@
 import { requireUser, HttpError } from "@/lib/supabase/server";
 import { jsonError } from "@/lib/data";
-import { buildDocx } from "@/lib/export/docx";
+import { buildDocx, CONTENT_WIDTH_PX } from "@/lib/export/docx";
+import { projectImages } from "@/lib/export/images";
 import { styleById } from "@/lib/zed/styles";
 import { controlFor } from "@/lib/zed/control";
 import { CHART_VARIANTS, type ChartVariant } from "@/lib/render/svg";
@@ -14,10 +15,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const { data: doc } = await supabase.from("documents").select("*, projects(*)").eq("id", id).single();
     if (!doc) throw new HttpError(404, "Document not found.");
     const project = doc.projects;
+    const control = controlFor(doc, project);
+    const images = await projectImages(supabase, project, CONTENT_WIDTH_PX[control.orientation]);
     const buf = await buildDocx({
+      ...images,
       content: doc.content,
       style: styleById(doc.style ?? project.default_style),
-      control: controlFor(doc, project),
+      control,
       companyName: project.msme_name,
       companyAddress: project.address ?? undefined,
       letterhead: doc.letterhead ?? project.letterhead,

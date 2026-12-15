@@ -21,7 +21,12 @@ sentences across companies, and stays under the consultant's control until final
 - ZED assistant chat on every screen, aware of the current MSME
 - AI token use recorded per MSME
 
-Not yet: AE ZED import, team logins, ZIP export of a whole milestone, letterhead image upload.
+- Letterhead banner or logo upload per MSME (Format & style tab), used on screen, in print and in Word
+- Team logins: the owner adds other consultants to an MSME by email (Team tab); members work on it, only the owner adds or removes people
+- Download a whole milestone as one ZIP: Word files in one folder per parameter, plus the portal text as a Word file ("Final only" option too)
+- Portal "Basic Information" KPI numbers per milestone, with the M1 baseline shown at M2/M3, calculated LTIFR/OTIF/renewable share, and Copy buttons. The numbers feed the portal remarks
+
+Not yet: AE ZED import.
 
 ## Token saving
 
@@ -59,7 +64,7 @@ Not yet: AE ZED import, team logins, ZIP export of a whole milestone, letterhead
 - `src/lib/zed/sectors.ts`: sector items from the official ZED guidance documents for NIC divisions 10–33.
   Set the sector on a project to steer documents towards what assessors in that sector check.
 - Document numbers follow `PREFIX/ref/CODE`, e.g. `SE/3.2.1/HIRA`. Registers print landscape; High/Medium/Low cells are coloured.
-- Run the migrations in order: `0001_init.sql`, `0002_sector_docno.sql`, `0003_portal_entries.sql`, `0004_docno_pattern_subject.sql`.
+- Run the migrations in order: `0001_init.sql`, `0002_sector_docno.sql`, `0003_portal_entries.sql`, `0004_docno_pattern_subject.sql`, `0005_team_letterhead.sql`.
 
 ## Portal text (M1, M2, M3)
 

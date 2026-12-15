@@ -4,9 +4,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 
 export default async function Home() {
   const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
   const { data: projects } = await supabase
     .from("projects")
-    .select("id, msme_name, target_level, status, understanding_confirmed_at, updated_at, documents(status)")
+    .select("id, owner_id, msme_name, target_level, status, understanding_confirmed_at, updated_at, documents(status)")
     .order("updated_at", { ascending: false });
 
   return (
@@ -37,7 +38,10 @@ export default async function Home() {
                 <Link key={p.id} href={`/projects/${p.id}`} className="card block p-4 transition hover:ring-brand-500">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="font-semibold leading-snug">{p.msme_name}</h2>
-                    <span className="chip bg-brand-50 text-brand-700 capitalize">{p.target_level}</span>
+                    <span className="flex gap-1">
+                      {p.owner_id !== user?.id && <span className="chip bg-amber-50 text-amber-800">Shared</span>}
+                      <span className="chip bg-brand-50 text-brand-700 capitalize">{p.target_level}</span>
+                    </span>
                   </div>
                   <p className="mt-3 text-sm text-gray-500">
                     {final} finalized · {drafts} drafts

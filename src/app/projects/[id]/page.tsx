@@ -6,6 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 export default async function ProjectPage({ params }: PageProps<"/projects/[id]">) {
   const { id } = await params;
   const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
   const { data: project } = await supabase.from("projects").select("*").eq("id", id).single();
   if (!project) notFound();
   const { data: documents } = await supabase
@@ -29,6 +30,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
         project={project}
         documents={documents ?? []}
         references={(references ?? []).map((r) => ({ id: r.id, doc_type: r.doc_type, title: r.title, company: (r.projects as unknown as { msme_name: string }).msme_name }))}
+        userId={user?.id ?? ""}
         tokens={(usage ?? []).reduce((a, u) => a + u.input_tokens + u.output_tokens + u.cache_read_tokens, 0)}
       />
     </>

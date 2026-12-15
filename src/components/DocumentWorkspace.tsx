@@ -14,7 +14,7 @@ interface Doc {
   id: string; title: string; status: "draft" | "final" | "archived"; archive_label: string | null; milestone: string;
   version: number; content: DocumentContent; style: string | null; letterhead: boolean | null;
 }
-interface Proj { id: string; msme_name: string; address: string | null; default_style: string; letterhead: boolean }
+interface Proj { id: string; msme_name: string; address: string | null; default_style: string; letterhead: boolean; letterheadUrl?: string | null; logoUrl?: string | null }
 
 type Dialog = null | "format" | "finalize" | "delete1" | "delete2" | "deactivate";
 
@@ -108,7 +108,8 @@ export function DocumentWorkspace({ doc, project, control }: { doc: Doc; project
         <BlockEditor content={content} onChange={setContent} onCancel={() => { setContent(doc.content); setEditing(false); }} onSave={saveEdits} />
       ) : (
         <DocumentView content={content} style={style} control={control} companyName={project.msme_name}
-          companyAddress={project.address} letterhead={letterhead} draft={doc.status !== "final"} chartVariant={variant} />
+          companyAddress={project.address} letterhead={letterhead} draft={doc.status !== "final"} chartVariant={variant}
+          letterheadUrl={project.letterheadUrl} logoUrl={project.logoUrl} />
       )}
 
       {dialog && (

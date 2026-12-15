@@ -6,11 +6,13 @@ import { ratingFill } from "@/lib/render/shade";
 const hex = (h: string) => `#${h}`;
 
 export function DocumentView({
-  content, style, control, companyName, companyAddress, letterhead, draft, chartVariant,
+  content, style, control, companyName, companyAddress, letterhead, draft, chartVariant, letterheadUrl, logoUrl,
 }: {
   content: DocumentContent; style: FormatStyle; control: DocControl; companyName: string;
   companyAddress?: string | null; letterhead: boolean; draft: boolean; chartVariant?: ChartVariant;
+  letterheadUrl?: string | null; logoUrl?: string | null;
 }) {
+  const banner = letterhead && !!letterheadUrl;
   const variant: ChartVariant = chartVariant ?? (style.header === "box" ? "boxes" : style.header === "band" ? "cards" : "rounded");
   const cased = (s: string) => (style.headingCase === "upper" ? s.toUpperCase() : s);
   const border = style.header === "plain" ? "#000" : hex(style.accentColor);
@@ -22,14 +24,22 @@ export function DocumentView({
       style={{ fontFamily: style.cssFont, fontSize: `${style.bodySizePt}pt`, lineHeight: 1.45 }}
     >
       {draft && <div className="pointer-events-none absolute right-6 top-1 rotate-6 rounded border-2 border-red-400 px-2 text-xs font-bold tracking-widest text-red-400">DRAFT</div>}
+      {banner && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={letterheadUrl!} alt="Letterhead" className="mb-2 block max-h-[32mm] w-full object-contain" />
+      )}
       <table className="mb-4 w-full border-collapse">
         <tbody>
           <tr>
-            {letterhead && (
+            {letterhead && !banner && (
               <td
                 className="w-[34%] px-2 py-1 align-middle"
                 style={{ border: `1px solid ${border}`, background: band ? hex(style.headingColor) : undefined, color: band ? "#fff" : hex(style.headingColor) }}
               >
+                {logoUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logoUrl} alt="Logo" className="mb-1 max-h-12 max-w-[70px] object-contain" />
+                )}
                 <div className="text-[11pt] font-bold leading-tight tracking-wide">{companyName.toUpperCase()}</div>
                 {companyAddress && <div className="text-[7.5pt] leading-snug opacity-80">{companyAddress}</div>}
               </td>

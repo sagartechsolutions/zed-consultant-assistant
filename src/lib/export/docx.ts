@@ -18,11 +18,13 @@ export interface DocxOptions {
   letterhead: boolean;
   /** PNG/JPG bytes of the MSME's letterhead banner, if uploaded */
   letterheadImage?: { data: Buffer; type: "png" | "jpg"; width: number; height: number };
+  /** Company logo, shown beside the company name when there is no letterhead banner */
+  logoImage?: { data: Buffer; type: "png" | "jpg"; width: number; height: number };
   chartVariant?: ChartVariant;
   draft: boolean;
 }
 
-const CONTENT_WIDTH_PX = { portrait: 620, landscape: 900 }; // usable width at 2 cm margins
+export const CONTENT_WIDTH_PX = { portrait: 620, landscape: 900 }; // usable width at 2 cm margins
 
 const cased = (s: string, style: FormatStyle) => (style.headingCase === "upper" ? s.toUpperCase() : s);
 
@@ -132,6 +134,7 @@ function header(o: DocxOptions): Header {
     borders: cellBorders(line), width: { size: 34, type: WidthType.PERCENTAGE },
     shading: band ? { type: ShadingType.CLEAR, color: "auto", fill: s.headingColor } : undefined,
     children: [
+      ...(o.logoImage ? [new Paragraph({ children: [new ImageRun({ type: o.logoImage.type, data: o.logoImage.data, transformation: { width: o.logoImage.width, height: o.logoImage.height } })] })] : []),
       new Paragraph({ children: [new TextRun({ text: o.companyName.toUpperCase(), bold: true, size: 22, color: band ? "FFFFFF" : s.headingColor })] }),
       ...(o.companyAddress ? [new Paragraph({ children: [new TextRun({ text: o.companyAddress, size: 14, color: band ? "FFFFFF" : "4B5563" })] })] : []),
     ],

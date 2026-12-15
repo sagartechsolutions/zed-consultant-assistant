@@ -13,10 +13,14 @@ export default async function PortalPage({ params }: PageProps<"/projects/[id]/p
   if (!project) notFound();
   const { data: entries } = await supabase.from("portal_entries").select("id, ref, parameter_no, fields, copied, updated_at")
     .eq("project_id", id).eq("milestone", m);
+  const { data: kpis } = await supabase.from("portal_entries").select("milestone, fields")
+    .eq("project_id", id).eq("ref", "basic-info");
+  const kpiOf = (ms: string) => (kpis ?? []).find((k) => k.milestone === ms)?.fields as Record<string, string | number> | undefined;
   return (
     <>
       <AppHeader crumbs={[{ label: project.msme_name, href: `/projects/${id}` }, { label: `${m} portal text` }]} />
-      <PortalWorkspace project={project} milestone={m} entries={(entries ?? []) as PortalEntry[]} />
+      <PortalWorkspace project={project} milestone={m} entries={(entries ?? []).filter((e) => e.ref !== "basic-info") as PortalEntry[]}
+        kpi={kpiOf(m)} kpiBaseline={m === "M1" ? undefined : kpiOf("M1")} />
     </>
   );
 }

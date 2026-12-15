@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { VoiceInput } from "./VoiceInput";
 import { StylePicker } from "./StylePicker";
+import { BrandingPanel, TeamPanel } from "./ProjectExtras";
 import { docTypeById, docTypesFor, parameterById, parametersFor } from "@/lib/zed/catalogue";
 import { SECTORS } from "@/lib/zed/sectors";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -15,6 +16,7 @@ export interface ProjectRow {
   understanding: string | null; understanding_confirmed_at: string | null;
   default_style: string; letterhead: boolean; default_length: string; writing_tone: string;
   nic_division: number | null; doc_prefix: string | null;
+  owner_id: string; letterhead_path: string | null; logo_path: string | null;
 }
 export interface DocRow {
   id: string; doc_type: string; milestone: Milestone; parameter: string | null; title: string;
@@ -22,10 +24,10 @@ export interface DocRow {
 }
 interface RefRow { id: string; doc_type: string; title: string; company: string }
 
-const TABS = ["Company profile", "Documents", "Format & style", "Archive"] as const;
+const TABS = ["Company profile", "Documents", "Format & style", "Team", "Archive"] as const;
 type Tab = (typeof TABS)[number];
 
-export function ProjectWorkspace({ project, documents, references, tokens }: { project: ProjectRow; documents: DocRow[]; references: RefRow[]; tokens: number }) {
+export function ProjectWorkspace({ project, documents, references, tokens, userId }: { project: ProjectRow; documents: DocRow[]; references: RefRow[]; tokens: number; userId: string }) {
   const [tab, setTab] = useState<Tab>(project.understanding_confirmed_at ? "Documents" : "Company profile");
   const archived = documents.filter((d) => d.status === "archived");
   return (
@@ -55,7 +57,8 @@ export function ProjectWorkspace({ project, documents, references, tokens }: { p
       </div>
       {tab === "Company profile" && <ProfileTab project={project} onConfirmed={() => setTab("Documents")} />}
       {tab === "Documents" && <DocumentsTab project={project} documents={documents} references={references} />}
-      {tab === "Format & style" && <StylePicker project={project} />}
+      {tab === "Format & style" && <><StylePicker project={project} /><BrandingPanel project={project} /></>}
+      {tab === "Team" && <TeamPanel project={project} userId={userId} />}
       {tab === "Archive" && <ArchiveTab project={project} docs={archived} />}
     </main>
   );
@@ -208,7 +211,15 @@ function DocumentsTab({ project, documents, references }: { project: ProjectRow;
             </button>
             {open === m.id && (
               <div className="border-t border-gray-100 p-4">
-                <div className="mb-3 flex justify-end">
+                <div className="mb-3 flex flex-wrap justify-end gap-2">
+                  {docs.length > 0 && (
+                    <>
+                      <a className="btn-secondary" href={`/api/projects/${project.id}/zip?milestone=${m.id}`} download>⬇ Download {m.id} (ZIP)</a>
+                      {docs.some((d) => d.status === "final") && (
+                        <a className="btn-secondary" href={`/api/projects/${project.id}/zip?milestone=${m.id}&final=1`} download>⬇ Final only</a>
+                      )}
+                    </>
+                  )}
                   <button className="btn-primary" onClick={() => setGenerateFor(m.id)}>+ Prepare {m.id} documents</button>
                 </div>
                 {!docs.length && <p className="py-4 text-center text-sm text-gray-500">No documents yet in {m.id}.</p>}

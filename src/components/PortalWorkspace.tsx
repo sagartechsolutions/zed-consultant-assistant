@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { VoiceInput } from "./VoiceInput";
+import { KpiForm } from "./KpiForm";
 import { MEETING_FIELDS, fieldsFor, portalRequirements, type PortalField } from "@/lib/zed/portal";
 import type { Milestone } from "@/lib/zed/types";
 
@@ -21,10 +22,12 @@ const TITLES: Record<Milestone, string> = {
  * Portal text for one milestone, laid out in the same order as the ZED portal,
  * with a Copy button on every field so the consultant can paste it straight in.
  */
-export function PortalWorkspace({ project, milestone, entries }: {
+export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline }: {
   project: { id: string; msme_name: string; target_level: "silver" | "gold"; understanding_confirmed_at: string | null };
   milestone: Milestone;
   entries: PortalEntry[];
+  kpi?: Record<string, string | number>;
+  kpiBaseline?: Record<string, string | number>;
 }) {
   const router = useRouter();
   const groups = useMemo(() => portalRequirements(project.target_level), [project.target_level]);
@@ -119,6 +122,8 @@ export function PortalWorkspace({ project, milestone, entries }: {
           </div>
         )}
       </section>
+
+      <KpiForm key={milestone} projectId={project.id} milestone={milestone} initial={kpi} baseline={kpiBaseline} />
 
       {groups.map((g) => {
         const done = g.requirements.filter((r) => byRef.has(r.no)).length;

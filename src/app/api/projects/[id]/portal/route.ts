@@ -1,3 +1,4 @@
+import { KPI_FIELDS, kpiValues } from "@/lib/zed/kpi";
 import { requireUser, HttpError } from "@/lib/supabase/server";
 import { jsonError, logUsage, projectContext } from "@/lib/data";
 import { rewriteSentences, writePortalM1, writePortalMeetings, writePortalProgress } from "@/lib/ai/tasks";
@@ -33,7 +34,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     const { data: existing } = await supabase.from("portal_entries").select("ref, milestone, fields").eq("project_id", id);
     const entry = (m: string, ref: string) => existing?.find((e) => e.milestone === m && e.ref === ref)?.fields as Fields | undefined;
-    const siteNotes = String(body.notes ?? entry(body.milestone, "notes")?.notes ?? "").trim() || undefined;
+    // KPI numbers from "Basic Information", with the M1 baseline for M2/M3, as extra facts.
+    const kNow = kpiValues(entry(body.milestone, "basic-info"));
+    const kBase = body.milestone === "M1" ? {} : kpiValues(entry("M1", "basic-info"));
+    const kpiLines = KPI_FIELDS.filter((f) => kNow[f.key] !== undefined || kBase[f.key] !== undefined).map((f) =>
+      `${f.label}: ${kBase[f.key] !== undefined ? `M1 ${kBase[f.key]} → ` : ""}${kNow[f.key] ?? "not given"} ${f.unit ?? ""}`.trim());
+    const notesText = String(body.notes ?? entry(body.milestone, "notes")?.notes ?? "").trim();
+    const siteNotes = [notesText, kpiLines.length ? `KPI numbers (${body.milestone}):\n${kpiLines.join("\n")}` : ""].filter(Boolean).join("\n\n") || undefined;
 
     let rows: { ref: string; parameter_no: number | null; fields: Fields }[] = [];
 
