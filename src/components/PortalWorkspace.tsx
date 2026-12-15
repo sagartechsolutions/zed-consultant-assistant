@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { VoiceInput } from "./VoiceInput";
 import { KpiForm } from "./KpiForm";
+import { ParamInputs, type ObsFields } from "./ParamInputs";
 import { MEETING_FIELDS, fieldsFor, portalRequirements, type PortalField } from "@/lib/zed/portal";
 import type { Milestone } from "@/lib/zed/types";
 
@@ -95,11 +96,11 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
 
       <section className="card space-y-3 p-4">
         <div>
-          <h2 className="font-semibold">Site observations for {milestone}</h2>
+          <h2 className="font-semibold">{milestone === "M1" ? "Overall observations for M1 (optional)" : `Overall progress notes for ${milestone} (optional)`}</h2>
           <p className="text-sm text-gray-500">
             {milestone === "M1"
-              ? "What you saw at the site: what exists, what is missing, records, displays, machines, people. Type or speak in English or Marathi. The more you give, the more exact the gaps."
-              : "What has been done since the last visit: documents put in use, records started, displays, training given, what is still pending."}
+              ? "M1 has no documents: it is the baseline report typed into the portal. Give your observations here for the whole unit, or parameter-wise inside each parameter below (or both). I turn them into correct, polished portal comments. Type or speak in English or Marathi."
+              : "What has been done since the last visit: documents put in use, records started, displays, training given, what is still pending. You can also add notes parameter-wise below."}
           </p>
         </div>
         <textarea className="input min-h-28" value={notes} onChange={(e) => setNotes(e.target.value)}
@@ -136,14 +137,16 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
             </button>
             {isOpen && (
               <div className="space-y-4 border-t border-gray-100 p-4">
+                <ParamInputs projectId={project.id} milestone={milestone} parameterNo={g.parameter.no}
+                  initial={byRef.get(`obs-${g.parameter.no}`)?.fields as ObsFields | undefined} />
                 <div className="flex justify-end">
-                  <button className="btn-secondary" disabled={!!progress && progress.done < progress.total}
+                  <button className="btn-primary" disabled={!!progress && progress.done < progress.total}
                     onClick={() => run([{ label: `${g.parameter.no}. ${g.parameter.name}`, body: { parameterNo: g.parameter.no } }])}>
-                    {done ? "Rewrite this parameter" : "Write this parameter"}
+                    {done ? "Rewrite this parameter from my inputs" : "Write this parameter from my inputs"}
                   </button>
                 </div>
                 {g.requirements.map((r) => (
-                  <RequirementCard key={r.no} no={r.no} text={r.text} entry={byRef.get(r.no)} fields={fieldsFor(milestone)} />
+                  <RequirementCard key={r.no} no={r.no} text={r.text} entry={byRef.get(r.no)} fields={fieldsFor(milestone)} projectId={project.id} />
                 ))}
               </div>
             )}
@@ -160,14 +163,14 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
           </button>
         </div>
         {byRef.get("meetings")
-          ? MEETING_FIELDS[milestone].map((f) => <FieldRow key={f.key} field={f} entry={byRef.get("meetings")!} />)
+          ? MEETING_FIELDS[milestone].map((f) => <FieldRow key={f.key} field={f} entry={byRef.get("meetings")!} projectId={project.id} />)
           : <p className="text-sm text-gray-500">Not written yet.</p>}
       </section>
     </main>
   );
 }
 
-function RequirementCard({ no, text, entry, fields }: { no: string; text: string; entry?: PortalEntry; fields: PortalField[] }) {
+function RequirementCard({ no, text, entry, fields, projectId }: { no: string; text: string; entry?: PortalEntry; fields: PortalField[]; projectId: string }) {
   const sections = [...new Set(fields.map((f) => f.section))];
   return (
     <div className="rounded-lg ring-1 ring-gray-200">
@@ -177,7 +180,7 @@ function RequirementCard({ no, text, entry, fields }: { no: string; text: string
           {sections.map((s) => (
             <div key={s}>
               {sections.length > 1 && <p className="mb-1 text-xs font-bold uppercase tracking-wide text-gray-500">{s}</p>}
-              <div className="space-y-2">{fields.filter((f) => f.section === s).map((f) => <FieldRow key={f.key} field={f} entry={entry} />)}</div>
+              <div className="space-y-2">{fields.filter((f) => f.section === s).map((f) => <FieldRow key={f.key} field={f} entry={entry} projectId={projectId} />)}</div>
             </div>
           ))}
         </div>
@@ -186,7 +189,7 @@ function RequirementCard({ no, text, entry, fields }: { no: string; text: string
   );
 }
 
-function FieldRow({ field, entry }: { field: PortalField; entry: PortalEntry }) {
+function FieldRow({ field, entry, projectId }: { field: PortalField; entry: PortalEntry; projectId: string }) {
   const [value, setValue] = useState(String(entry.fields[field.key] ?? ""));
   const [copied, setCopied] = useState(Boolean(entry.copied?.[field.key]));
   const [dirty, setDirty] = useState(false);
@@ -197,6 +200,16 @@ function FieldRow({ field, entry }: { field: PortalField; entry: PortalEntry }) 
       method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fields: { [field.key]: field.kind === "number" ? Number(v) || 0 : v } }),
     });
+  }
+  const [polishing, setPolishing] = useState(false);
+  async function polish() {
+    if (!value.trim()) return;
+    setPolishing(true);
+    try {
+      const res = await fetch("/api/ai/polish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: value, label: field.label, projectId }) });
+      const j = await res.json();
+      if (res.ok && j.text) { setValue(j.text); await save(j.text); }
+    } finally { setPolishing(false); }
   }
   async function copy() {
     await navigator.clipboard.writeText(value);
@@ -218,9 +231,15 @@ function FieldRow({ field, entry }: { field: PortalField; entry: PortalEntry }) 
         <textarea className="input min-h-16 py-1.5 text-sm leading-relaxed [field-sizing:content]" value={value}
           onChange={(e) => { setValue(e.target.value); setDirty(true); }} onBlur={() => dirty && save(value)} />
       )}
+      <div className="flex gap-1 sm:flex-col">
+      {field.kind === "text" && (
+        <button onClick={polish} disabled={polishing || !value.trim()} title="Correct grammar and make it clear and professional, keeping your meaning"
+          className="btn bg-white px-3 py-1.5 text-xs text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">{polishing ? "…" : "✨ Polish"}</button>
+      )}
       <button onClick={copy} className={`btn px-3 py-1.5 text-xs ring-1 ${copied ? "bg-green-50 text-green-700 ring-green-300" : "bg-white text-gray-700 ring-gray-300 hover:bg-gray-50"}`}>
         {copied ? "✓ Copied" : "Copy"}
       </button>
+      </div>
     </div>
   );
 }

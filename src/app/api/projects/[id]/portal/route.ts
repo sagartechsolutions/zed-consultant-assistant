@@ -52,16 +52,23 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const group = portalRequirements(project.targetLevel).find((g) => g.parameter.no === body.parameterNo);
       if (!group) throw new HttpError(400, "This parameter is not part of the target level.");
       const param = { no: group.parameter.no, name: group.parameter.name };
+      // The consultant's own observations and opinion for this parameter come first; the AI polishes them.
+      const obs = (entry(body.milestone, `obs-${param.no}`) ?? {}) as { observations?: string; opinion?: string };
+      const paramNotes = [
+        obs.observations?.trim() && `Consultant's observations for parameter ${param.no} (main facts, use them exactly):\n${obs.observations.trim()}`,
+        obs.opinion?.trim() && `Consultant's opinion and wishes for parameter ${param.no} (follow them, e.g. conformance, actions, tone):\n${obs.opinion.trim()}`,
+      ].filter(Boolean).join("\n\n");
+      const notesForParam = [paramNotes, siteNotes].filter(Boolean).join("\n\n") || undefined;
 
       if (body.milestone === "M1") {
-        const out = await writePortalM1({ project, parameter: param, requirements: group.requirements, siteNotes });
+        const out = await writePortalM1({ project, parameter: param, requirements: group.requirements, siteNotes: notesForParam });
         await logUsage(supabase, user.id, id, out.usage);
         rows = out.items.map(({ no, ...fields }) => ({ ref: no, parameter_no: param.no, fields }));
       } else {
         const { data: docs } = await supabase.from("documents").select("title, status")
           .eq("project_id", id).eq("parameter", group.parameter.id).neq("status", "archived");
         const out = await writePortalProgress({
-          project, milestone: body.milestone, parameter: param, siteNotes,
+          project, milestone: body.milestone, parameter: param, siteNotes: notesForParam,
           documents: docs ?? [],
           requirements: group.requirements.map((r) => ({
             ...r,

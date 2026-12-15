@@ -5,6 +5,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 export default async function Home() {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
+  const { data: me } = user ? await supabase.from("consultants").select("is_active").eq("id", user.id).maybeSingle() : { data: null };
   const { data: projects } = await supabase
     .from("projects")
     .select("id, owner_id, msme_name, target_level, status, understanding_confirmed_at, updated_at, documents(status)")
@@ -22,7 +23,12 @@ export default async function Home() {
           <Link href="/projects/new" className="btn-primary">+ New MSME project</Link>
         </div>
 
-        {!projects?.length ? (
+        {me && !me.is_active ? (
+          <div className="card p-10 text-center">
+            <p className="text-lg font-semibold">Your access is switched off</p>
+            <p className="mt-1 text-gray-500">An admin of your consultancy has paused this account. Ask them to switch it on again. Nothing has been deleted.</p>
+          </div>
+        ) : !projects?.length ? (
           <div className="card p-10 text-center">
             <p className="text-lg font-semibold">No projects yet</p>
             <p className="mt-1 text-gray-500">Create the first MSME project to start preparing documents.</p>

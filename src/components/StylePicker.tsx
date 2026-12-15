@@ -1,23 +1,31 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { STYLES, type FormatStyle } from "@/lib/zed/styles";
+import { PRESENTATIONS, STYLES, type FormatStyle } from "@/lib/zed/styles";
+import { DocumentView } from "./DocumentView";
+import type { DocControl, DocumentContent } from "@/lib/zed/types";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
+const SAMPLE: DocumentContent = {
+  title: "SOP for Housekeeping",
+  blocks: [
+    { type: "heading", level: 1, text: "1. Purpose" },
+    { type: "paragraph", text: "To keep every work area clean, safe and orderly so that defects, accidents and searching time are reduced." },
+    { type: "heading", level: 1, text: "2. Responsibility" },
+    { type: "bullets", items: ["Supervisor: daily check of all zones", "Operators: clean own machine at shift end"] },
+    { type: "table", caption: "", columns: ["Area", "Frequency", "Risk"], rows: [["CNC zone", "Daily", "Medium"], ["Store", "Weekly", "Low"], ["Scrap yard", "Daily", "High"]] },
+  ],
+};
+const SAMPLE_CONTROL: DocControl = { docNo: "PP/02/SOP/2.1.2", issueDate: "15-12-2026", revision: "00", revisionDate: "-", preparedBy: "", approvedBy: "", orientation: "portrait" };
+
+/** A real, scaled-down page in this style, so the consultant sees the whole design and not only colours. */
 export function StyleSwatch({ s, active, onClick }: { s: FormatStyle; active: boolean; onClick: () => void }) {
-  const band = s.header === "band";
   return (
     <button type="button" onClick={onClick}
       className={`card overflow-hidden text-left transition ${active ? "ring-2 ring-brand-600" : "hover:ring-gray-400"}`}>
-      <div className="h-28 bg-white p-2" style={{ fontFamily: s.cssFont }}>
-        <div className="mb-1 text-center text-[9px] font-bold" style={{ background: band ? `#${s.headingColor}` : undefined, color: band ? "#fff" : `#${s.headingColor}`, borderBottom: s.header === "rule" ? `2px solid #${s.accentColor}` : undefined, border: s.header === "box" ? `1px solid #${s.accentColor}` : undefined }}>
-          COMPANY NAME
-        </div>
-        <div className="mb-1 text-[8px] font-bold" style={{ color: `#${s.headingColor}` }}>{s.headingCase === "upper" ? "1. PURPOSE" : "1. Purpose"}</div>
-        <div className="mb-1 h-1 w-full rounded bg-gray-200" /><div className="mb-1.5 h-1 w-4/5 rounded bg-gray-200" />
-        <div className="grid grid-cols-3 gap-px text-[6px]">
-          {[0, 1, 2].map((i) => <div key={i} className="h-2.5" style={{ background: `#${s.tableHeaderFill}`, outline: "1px solid #ccc" }} />)}
-          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-2.5 bg-white" style={{ outline: "1px solid #ddd" }} />)}
+      <div className="relative h-44 overflow-hidden bg-gray-100">
+        <div className="pointer-events-none absolute left-1/2 top-2 w-[210mm] origin-top -translate-x-1/2 scale-[0.27] [&_.doc-page]:!m-0 [&_.doc-page]:!shadow-none">
+          <DocumentView content={SAMPLE} style={s} control={SAMPLE_CONTROL} companyName="Prantai Packwell" companyAddress="MIDC Sinnar, Nashik" letterhead draft={false} />
         </div>
       </div>
       <div className="border-t border-gray-100 p-2.5">
@@ -28,12 +36,13 @@ export function StyleSwatch({ s, active, onClick }: { s: FormatStyle; active: bo
   );
 }
 
-export function StylePicker({ project }: { project: { id: string; default_style: string; letterhead: boolean; default_length: string; writing_tone: string } }) {
+export function StylePicker({ project }: { project: { id: string; default_style: string; letterhead: boolean; default_length: string; writing_tone: string; default_presentation?: string | null } }) {
   const router = useRouter();
   const [style, setStyle] = useState(project.default_style);
   const [letterhead, setLetterhead] = useState(project.letterhead);
   const [length, setLength] = useState(project.default_length);
   const [tone, setTone] = useState(project.writing_tone);
+  const [presentation, setPresentation] = useState(project.default_presentation ?? "auto");
   const [msg, setMsg] = useState<string | null>(null);
 
   async function save() {
@@ -42,7 +51,7 @@ export function StylePicker({ project }: { project: { id: string; default_style:
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ style, letterhead, scope: "project" }),
     });
-    const { error } = await supabaseBrowser().from("projects").update({ default_length: length, writing_tone: tone }).eq("id", project.id);
+    const { error } = await supabaseBrowser().from("projects").update({ default_length: length, writing_tone: tone, default_presentation: presentation }).eq("id", project.id);
     setMsg(r.ok && !error ? "Saved. All drafts now use this format; finalized documents keep theirs." : "Could not save.");
     router.refresh();
   }
@@ -50,10 +59,22 @@ export function StylePicker({ project }: { project: { id: string; default_style:
   return (
     <div className="space-y-5">
       <section>
-        <h2 className="mb-1 text-lg font-semibold">Default format for this MSME</h2>
-        <p className="mb-3 text-sm text-gray-500">Every document uses this unless you change it on the document itself.</p>
+        <h2 className="mb-1 text-lg font-semibold">Default design for this MSME</h2>
+        <p className="mb-3 text-sm text-gray-500">Each design changes the whole page: header layout, headings, tables, lists, spacing, font and colour. Every document uses it unless you change it on the document itself.</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {STYLES.map((s) => <StyleSwatch key={s.id} s={s} active={style === s.id} onClick={() => setStyle(s.id)} />)}
+        </div>
+      </section>
+      <section className="card space-y-2 p-5">
+        <h2 className="text-lg font-semibold">How content is written</h2>
+        <p className="text-sm text-gray-500">Tables are never compulsory. This applies to documents written from now on; you can also choose it each time you prepare documents.</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {PRESENTATIONS.map((p) => (
+            <label key={p.id} className={`cursor-pointer rounded-xl p-3 ring-1 ${presentation === p.id ? "bg-brand-50 ring-brand-600" : "ring-gray-200 hover:ring-gray-400"}`}>
+              <input type="radio" className="sr-only" checked={presentation === p.id} onChange={() => setPresentation(p.id)} />
+              <p className="font-semibold">{p.name}</p><p className="text-xs text-gray-500">{p.hint}</p>
+            </label>
+          ))}
         </div>
       </section>
       <section className="card grid gap-4 p-5 sm:grid-cols-3">

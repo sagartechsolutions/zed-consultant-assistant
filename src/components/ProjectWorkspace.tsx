@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { VoiceInput } from "./VoiceInput";
 import { StylePicker } from "./StylePicker";
 import { BrandingPanel, TeamPanel } from "./ProjectExtras";
+import { ParamInputs, type ObsFields } from "./ParamInputs";
+import { PRESENTATIONS } from "@/lib/zed/styles";
 import { docTypeById, docTypesFor, parameterById, parametersFor } from "@/lib/zed/catalogue";
 import { SECTORS } from "@/lib/zed/sectors";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -16,7 +18,7 @@ export interface ProjectRow {
   understanding: string | null; understanding_confirmed_at: string | null;
   default_style: string; letterhead: boolean; default_length: string; writing_tone: string;
   nic_division: number | null; doc_prefix: string | null;
-  owner_id: string; letterhead_path: string | null; logo_path: string | null;
+  owner_id: string; letterhead_path: string | null; logo_path: string | null; default_presentation: string | null;
 }
 export interface DocRow {
   id: string; doc_type: string; milestone: Milestone; parameter: string | null; title: string;
@@ -179,13 +181,12 @@ function ProfileTab({ project, onConfirmed }: { project: ProjectRow; onConfirmed
 // ---------------------------------------------------------------------------
 
 const MILESTONES: { id: Milestone; name: string }[] = [
-  { id: "M1", name: "M1 · Baseline Diagnostic Study & Action Plan" },
   { id: "M2", name: "M2 · Implementation & Progress Review 1" },
   { id: "M3", name: "M3 · Implementation & Progress Review 2" },
 ];
 
 function DocumentsTab({ project, documents, references }: { project: ProjectRow; documents: DocRow[]; references: RefRow[] }) {
-  const [open, setOpen] = useState<Milestone | null>("M1");
+  const [open, setOpen] = useState<Milestone | null>("M2");
   const [generateFor, setGenerateFor] = useState<Milestone | null>(null);
   const live = documents.filter((d) => d.status !== "archived");
 
@@ -195,6 +196,13 @@ function DocumentsTab({ project, documents, references }: { project: ProjectRow;
 
   return (
     <div className="space-y-3">
+      <section className="card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <p className="font-semibold">📁 M1 · Baseline Diagnostic Study & Handholding Action Plan</p>
+          <p className="text-sm text-gray-500">No documents in M1. Give your observations (whole unit or parameter-wise) and the portal comments are written and polished from them.</p>
+        </div>
+        <Link href={`/projects/${project.id}/portal/m1`} className="btn-primary">Open M1 observations</Link>
+      </section>
       {MILESTONES.map((m) => {
         const docs = live.filter((d) => d.milestone === m.id);
         const groups = new Map<string, DocRow[]>();
@@ -267,6 +275,14 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
   const [length, setLength] = useState(project.default_length);
   const [instructions, setInstructions] = useState("");
   const [secondLanguage, setSecondLanguage] = useState<"" | "mr" | "hi">("mr");
+  const [presentation, setPresentation] = useState(project.default_presentation ?? "auto");
+  const [obs, setObs] = useState<Map<number, ObsFields> | null>(null);
+  useEffect(() => {
+    let live = true;
+    supabaseBrowser().from("portal_entries").select("ref, fields").eq("project_id", project.id).eq("milestone", milestone).like("ref", "obs-%")
+      .then(({ data }) => { if (live) setObs(new Map((data ?? []).map((r) => [Number(r.ref.slice(4)), r.fields as ObsFields]))); });
+    return () => { live = false; };
+  }, [project.id, milestone]);
   const [refs, setRefs] = useState<Record<string, string>>({});
   const [items, setItems] = useState<Record<string, string>>(() => Object.fromEntries(types.filter((t) => t.perItem).map((t) => {
     const fromProfile = t.perItem?.profileKey ? project.profile?.[t.perItem.profileKey] : undefined;
@@ -290,7 +306,7 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
       try {
         const res = await fetch(`/api/projects/${project.id}/generate`, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ docTypeId: t.id, milestone, length, instructions: instructions || undefined, referenceDocumentId: refs[t.id] || undefined, subject: t.subject, secondLanguage: secondLanguage || undefined }),
+          body: JSON.stringify({ docTypeId: t.id, milestone, length, presentation, instructions: instructions || undefined, referenceDocumentId: refs[t.id] || undefined, subject: t.subject, secondLanguage: secondLanguage || undefined }),
         });
         const j = await res.json();
         if (!res.ok) throw new Error(j.error);
@@ -304,8 +320,11 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
   }
 
   const grouped = new Map<string, typeof types>();
+  const groupParam = new Map<string, number>();
   for (const t of types) {
-    const key = t.parameter ? `${parameterById(t.parameter)?.no}. ${parameterById(t.parameter)?.name}` : "General";
+    const p = t.parameter ? parameterById(t.parameter) : undefined;
+    const key = p ? `${p.no}. ${p.name}` : "General";
+    if (p) groupParam.set(key, p.no);
     grouped.set(key, [...(grouped.get(key) ?? []), t]);
   }
 
@@ -319,9 +338,18 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
         {!progress ? (
           <>
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
+              <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+                Tip: open “Your inputs” under any parameter to add what you saw and what you want written. Documents of that parameter will follow it.
+              </p>
               {[...grouped.entries()].map(([g, list]) => (
                 <div key={g}>
                   <p className="mb-1 text-xs font-bold uppercase tracking-wide text-gray-500">{g}</p>
+                  {groupParam.has(g) && obs && list.some((t) => picked.has(t.id)) && (
+                    <details className="mb-1" open={!!(obs.get(groupParam.get(g)!)?.observations || obs.get(groupParam.get(g)!)?.opinion)}>
+                      <summary className="cursor-pointer text-xs font-semibold text-amber-800">Your inputs for this parameter{obs.get(groupParam.get(g)!)?.observations || obs.get(groupParam.get(g)!)?.opinion ? " ✓" : ""}</summary>
+                      <div className="mt-1"><ParamInputs compact projectId={project.id} milestone={milestone} parameterNo={groupParam.get(g)!} initial={obs.get(groupParam.get(g)!)} /></div>
+                    </details>
+                  )}
                   {list.map((t) => {
                     const refOptions = references.filter((r) => r.doc_type === t.id);
                     return (
@@ -357,6 +385,12 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
                   <label className="label">Length</label>
                   <select className="input" value={length} onChange={(e) => setLength(e.target.value)}>
                     <option value="short">Short</option><option value="standard">Standard</option><option value="detailed">Detailed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Write as</label>
+                  <select className="input" value={presentation} onChange={(e) => setPresentation(e.target.value)}>
+                    {PRESENTATIONS.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </div>
                 <div>

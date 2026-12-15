@@ -276,20 +276,20 @@ const trainingInclude = (topic: string) => [
 
 export const DOC_TYPES: DocType[] = [
   // ---------- M1: Baseline diagnostic study and handholding action plan ----------
-  m("M1.1", "PRO", "company-profile", "Company Profile and Process Overview", "text",
-    ["About the company, location, constitution and year of start", "Products and main customers", "Manufacturing process overview", "Major machines and utilities", "Team size and departments", "Existing certifications and good practices"], ["M1"]),
+  m("G.1", "PRO", "company-profile", "Company Profile and Process Overview", "text",
+    ["About the company, location, constitution and year of start", "Products and main customers", "Manufacturing process overview", "Major machines and utilities", "Team size and departments", "Existing certifications and good practices"], ["M2"]),
   m("M1.2", "BDS", "baseline-study", "Baseline Diagnostic Study Report", "text",
-    ["Purpose and scope of the study, dates and team", "Method (site visit, interviews, records reviewed)", "Current status for each parameter of the target level, with a maturity rating", "Key strengths", "Key gaps", "Summary scorecard table", "Conclusion and next steps"], ["M1"]),
+    ["Purpose and scope of the study, dates and team", "Method (site visit, interviews, records reviewed)", "Current status for each parameter of the target level, with a maturity rating", "Key strengths", "Key gaps", "Summary scorecard table", "Conclusion and next steps"], []),
   m("M1.3", "GAP", "gap-analysis", "Gap Analysis Sheet", "register",
-    ["Table: requirement no, requirement, current status, gap, evidence needed, priority", "One row per requirement of the target level"], ["M1"], true),
+    ["Table: requirement no, requirement, current status, gap, evidence needed, priority", "One row per requirement of the target level"], [], true),
   m("M1.4", "HAP", "action-plan", "Handholding Action Plan", "register",
-    ["Table: sr no, requirement no, gap, action, responsibility, target date, milestone (M2/M3), evidence", "Actions sequenced across the 4-month handholding period"], ["M1"], true),
-  m("M1.5", "MOM", "kickoff-mom", "Kick-off Meeting Minutes", "text",
-    ["Date, venue, attendees", "ZED scheme and handholding overview shared", "Roles agreed (ZED coordinator, parameter owners)", "Decisions and action points with owners and dates"], ["M1"]),
-  m("M1.6", "TEAM", "zed-team", "ZED Implementation Team and Responsibilities", "register",
-    ["Table: name, designation, ZED role, parameters owned", "Meeting frequency of the ZED team"], ["M1"]),
+    ["Table: sr no, requirement no, gap, action, responsibility, target date, milestone (M2/M3), evidence", "Actions sequenced across the 4-month handholding period"], [], true),
+  m("G.2", "MOM", "kickoff-mom", "Kick-off Meeting Minutes", "text",
+    ["Date, venue, attendees", "ZED scheme and handholding overview shared", "Roles agreed (ZED coordinator, parameter owners)", "Decisions and action points with owners and dates"], ["M2"]),
+  m("G.3", "TEAM", "zed-team", "ZED Implementation Team and Responsibilities", "register",
+    ["Table: name, designation, ZED role, parameters owned", "Meeting frequency of the ZED team"], ["M2"]),
   m("M1.7", "TECH", "tech-upgrade", "Technology Upgradation Recommendation", "text",
-    ["Present technology and its limitations", "Recommended upgrade (zero effect / cleaner technology / pollution control)", "Expected benefits with estimated savings", "Indicative cost and payback", "Implementation plan"], ["M1"]),
+    ["Present technology and its limitations", "Recommended upgrade (zero effect / cleaner technology / pollution control)", "Expected benefits with estimated savings", "Indicative cost and payback", "Implementation plan"], []),
 
   // ---------- 1 Leadership ----------
   d("1.1.1", "RR", "roles-responsibilities", "Roles and Responsibilities Matrix", "register",

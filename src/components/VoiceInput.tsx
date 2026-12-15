@@ -20,7 +20,7 @@ function hasSpeech() {
  * Dictation in English (en-IN) or Marathi (mr-IN), using the browser's own speech engine
  * (free, no tokens). Marathi text is converted to English on the server before saving.
  */
-export function VoiceInput({ onText, projectId, compact }: { onText: (english: string) => void; projectId?: string; compact?: boolean }) {
+export function VoiceInput({ onText, projectId, label }: { onText: (english: string) => void; projectId?: string; compact?: boolean; label?: string }) {
   const [lang, setLang] = useState<"en-IN" | "mr-IN">("en-IN");
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
@@ -76,7 +76,7 @@ export function VoiceInput({ onText, projectId, compact }: { onText: (english: s
       </select>
       {!listening ? (
         <button type="button" className="btn-secondary" onClick={start} disabled={busy}>
-          <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> {busy ? "Converting…" : compact ? "Speak" : "Speak"}
+          <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> {busy ? "Converting…" : label ?? "Speak"}
         </button>
       ) : (
         <button type="button" className="btn bg-red-600 text-white hover:bg-red-700" onClick={stop}>

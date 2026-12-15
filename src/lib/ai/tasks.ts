@@ -1,3 +1,4 @@
+import type { Presentation } from "@/lib/zed/styles";
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
@@ -138,6 +139,16 @@ const LENGTH_HINT: Record<DocLength, string> = {
   detailed: "Be thorough; four to six printed pages is fine.",
 };
 
+const PRESENTATION_HINT: Record<Presentation, (kind: string) => string> = {
+  auto: (kind) => kind === "register" || kind === "form"
+    ? "Presentation: this is a record to be filled in, so use a table with blank rows where needed."
+    : "Presentation: write in text form (headings, short paragraphs, numbered steps, bullet lists). Use a table only where the content is truly a grid (responsibilities matrix, schedule, checklist). Where the list below says 'Table:', you may still write it as a list if that reads better.",
+  text: (kind) => kind === "register" || kind === "form"
+    ? "Presentation: the consultant prefers text form. Explain the record's purpose and method in text, and keep one table only for the part that is filled in by hand."
+    : "Presentation: TEXT FORM ONLY. Use headings, paragraphs, numbered steps and bullet lists. Do not use tables, even where the list below says 'Table:'; write those items as lists.",
+  tables: () => "Presentation: the consultant prefers table form. Put procedures, responsibilities, frequencies, checks and records in clear tables wherever possible, with short text around them.",
+};
+
 export async function generateDocument(input: {
   project: ProjectContext;
   docTypeId: string;
@@ -147,6 +158,10 @@ export async function generateDocument(input: {
   avoidSentences?: string[];
   subject?: string;
   secondLanguage?: "mr" | "hi";
+  presentation?: Presentation;
+  /** The consultant's observations and opinion for this parameter at this milestone */
+  consultantInputs?: string;
+  milestone?: "M2" | "M3";
 }): Promise<{ content: DocumentContent; usage: UsageRecord }> {
   const dt = docTypeById(input.docTypeId);
   if (!dt) throw new Error(`Unknown document type ${input.docTypeId}`);
@@ -166,6 +181,9 @@ export async function generateDocument(input: {
     dt.orientation === "landscape" ? "This prints on a landscape page: tables may have up to 11 columns." : "This prints on a portrait page: keep tables to 7 columns or fewer.",
     `Writing approach for this company: ${approachFor(input.project.id + dt.id)}`,
     LENGTH_HINT[input.length],
+    PRESENTATION_HINT[input.presentation ?? "auto"](dt.kind),
+    input.milestone === "M3" ? "This is for Milestone 3: the system is now in use, so where it fits refer to records maintained, reviews done and improvements seen." : "",
+    input.consultantInputs ? `The consultant's own observations and opinion for this parameter. Follow them; they override general assumptions:\n${input.consultantInputs}` : "",
     input.instructions ? `Consultant's instructions: ${input.instructions}` : "",
     input.referenceText
       ? `Reference document from another company. Use it only for structure ideas. Do NOT reuse its sentences; write everything fresh for this company:\n"""${input.referenceText.slice(0, 12000)}"""`
@@ -268,6 +286,26 @@ export async function toEnglish(text: string): Promise<{ text: string; usage: Us
   return { text: out, usage: usageOf("translate", model, msg.usage) };
 }
 
+/** Polish one portal field written by the consultant: correct, clear, professional, same meaning. */
+export async function polishText(input: { text: string; label: string; msmeName?: string }): Promise<{ text: string; usage: UsageRecord }> {
+  const model = MODEL_LIGHT;
+  const msg = await anthropic().beta.messages.create({
+    model,
+    max_tokens: 2000,
+    output_config: { effort: "low" },
+    messages: [{
+      role: "user",
+      content:
+        `Polish this text for the ZED consultancy portal field "${input.label}"${input.msmeName ? ` (MSME: ${input.msmeName})` : ""}. ` +
+        "Correct grammar, spelling and ZED terms, make it clear and professional in Indian English, and keep the consultant's meaning, facts, numbers and length roughly the same. " +
+        "If it is Marathi or mixed, write it in English. Do not add facts. Reply with the polished text only.\n\n" + input.text,
+    }],
+  });
+  checkStop(msg);
+  const out = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+  return { text: out, usage: usageOf("polish", model, msg.usage) };
+}
+
 // ---------------------------------------------------------------------------
 // 6. ZED assistant Q&A
 // ---------------------------------------------------------------------------
@@ -347,6 +385,7 @@ export async function writePortalM1(input: {
     PORTAL_STYLE,
     `Writing approach: ${approachFor(input.project.id + "M1" + input.parameter.no)}`,
     input.siteNotes ? `Consultant's site observations (may be English or Marathi; use as facts):\n${input.siteNotes}` : "No site observations were given; rely on the company facts.",
+    input.siteNotes ? "Your job is to turn the consultant's observations and opinion into correct, polished portal text: keep their facts and judgement (including any conformance they state), fix language, add the ZED terms and specific planned activities. Do not contradict them and do not invent facts they did not give." : "",
     `Requirements:\n${input.requirements.map((r) => `${r.no} ${r.text}`).join("\n")}`,
     input.avoidSentences?.length ? `Do not use these sentences or close variants (used for other companies):\n${input.avoidSentences.map((s) => `- ${s}`).join("\n")}` : "",
   ].filter(Boolean).join("\n\n");

@@ -5,7 +5,7 @@ import {
 } from "docx";
 import { Resvg } from "@resvg/resvg-js";
 import type { Block, DocControl, DocumentContent } from "@/lib/zed/types";
-import type { FormatStyle } from "@/lib/zed/styles";
+import { LIST_MARK, SPACING, type FormatStyle } from "@/lib/zed/styles";
 import { flowSvg, orgChartSvg, type ChartVariant } from "@/lib/render/svg";
 import { ratingFill } from "@/lib/render/shade";
 
@@ -47,50 +47,88 @@ function columnWidths(columns: string[], rows: string[][], total: number): numbe
   return weight.map((w) => Math.floor((w / sum) * total));
 }
 
-function cellBorders(color = "9CA3AF") {
-  const b = { style: BorderStyle.SINGLE, size: 4, color };
+function cellBorders(color = "9CA3AF", size = 4, style: (typeof BorderStyle)[keyof typeof BorderStyle] = BorderStyle.SINGLE) {
+  const b = { style, size, color };
   return { top: b, bottom: b, left: b, right: b };
+}
+const NONE = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+const noBorders = { top: NONE, bottom: NONE, left: NONE, right: NONE };
+
+function headingPara(text: string, level: number, s: FormatStyle): Paragraph {
+  const size = Math.round(s.bodySizePt * 2) + (4 - level) * 4;
+  const sp = SPACING[s.spacing];
+  const look = level > 2 && s.headings !== "underline" ? "plain" : s.headings;
+  const line = { style: BorderStyle.SINGLE, size: 8, color: s.accentColor, space: 2 };
+  return new Paragraph({
+    spacing: { before: (level === 1 ? 14 : 10) * 20 * (s.spacing === "compact" ? 0.7 : 1), after: sp.after * 20 + 40 },
+    shading: look === "bar" || look === "boxed" ? { type: ShadingType.CLEAR, color: "auto", fill: s.tintColor } : undefined,
+    border: look === "bar" ? { left: { style: BorderStyle.SINGLE, size: 36, color: s.accentColor, space: 4 } }
+      : look === "underline" ? { bottom: line }
+      : look === "boxed" ? { top: line, bottom: line, left: line, right: line } : undefined,
+    children: [new TextRun({ text: cased(text, s), bold: true, color: s.headingColor, size })],
+  });
 }
 
 function blockToDocx(b: Block, s: FormatStyle, variant: ChartVariant, widthPx: number): (Paragraph | Table)[] {
   const size = Math.round(s.bodySizePt * 2);
+  const sp = SPACING[s.spacing];
+  const lineSpacing = Math.round(sp.line * 240 / 1.15);
   switch (b.type) {
     case "heading":
-      return [new Paragraph({
-        spacing: { before: b.level === 1 ? 280 : 200, after: 100 },
-        children: [new TextRun({ text: cased(b.text, s), bold: true, color: s.headingColor, size: size + (4 - b.level) * 4 })],
-      })];
+      return [headingPara(b.text, b.level, s)];
     case "paragraph":
-      return [new Paragraph({ spacing: { after: 120 }, alignment: AlignmentType.JUSTIFIED, children: [new TextRun({ text: b.text, size })] })];
+      return [new Paragraph({ spacing: { after: sp.after * 20, line: lineSpacing }, alignment: AlignmentType.JUSTIFIED, children: [new TextRun({ text: b.text, size })] })];
     case "bullets":
-      return b.items.map((t) => new Paragraph({ bullet: { level: 0 }, spacing: { after: 60 }, children: [new TextRun({ text: t, size })] }));
+      return b.items.map((t) => new Paragraph({
+        indent: { left: 400, hanging: 260 }, spacing: { after: 40, line: lineSpacing },
+        children: [new TextRun({ text: `${LIST_MARK[s.list]}\t`, size, color: s.accentColor }), new TextRun({ text: t, size })],
+      }));
     case "numbered":
       return b.items.map((t, i) => new Paragraph({
-        indent: { left: 360, hanging: 360 }, spacing: { after: 60 },
-        children: [new TextRun({ text: `${i + 1}.\t`, size, bold: true }), new TextRun({ text: t, size })],
+        indent: { left: 400, hanging: 400 }, spacing: { after: 40, line: lineSpacing },
+        children: [new TextRun({ text: `${i + 1}.\t`, size, bold: true, color: s.accentColor }), new TextRun({ text: t, size })],
       }));
     case "table": {
+      const cellPad = s.spacing === "compact" ? 40 : 80;
+      const borderFor = (isHead: boolean) => {
+        if (s.tables === "lines") {
+          const strong = { style: BorderStyle.SINGLE, size: 10, color: s.accentColor };
+          const thin = { style: BorderStyle.SINGLE, size: 4, color: "D1D5DB" };
+          return { top: isHead ? strong : NONE, bottom: isHead ? strong : thin, left: NONE, right: NONE };
+        }
+        if (s.tables === "bold") return cellBorders("374151", 10);
+        if (s.tables === "striped") return cellBorders("E5E7EB", 4);
+        return cellBorders();
+      };
       const head = new TableRow({
         tableHeader: true,
         children: b.columns.map((c) => new TableCell({
-          borders: cellBorders(),
-          verticalAlign: "center",
-          shading: { type: ShadingType.CLEAR, color: "auto", fill: s.tableHeaderFill },
+          borders: borderFor(true), verticalAlign: "center",
+          margins: { top: cellPad, bottom: cellPad, left: 100, right: 100 },
+          shading: s.tableHeaderFill !== "FFFFFF" ? { type: ShadingType.CLEAR, color: "auto", fill: s.tableHeaderFill } : undefined,
           children: [new Paragraph({ children: [new TextRun({ text: c, bold: true, size: size - 2, color: s.tableHeaderText })] })],
         })),
       });
-      const rows = b.rows.map((r) => new TableRow({
-        children: b.columns.map((_, i) => new TableCell({
-          borders: cellBorders(),
-          shading: ratingFill(r[i] ?? "") ? { type: ShadingType.CLEAR, color: "auto", fill: ratingFill(r[i] ?? "")! } : undefined,
-          children: [new Paragraph({ children: [new TextRun({ text: r[i] ?? "", size: size - 2 })] })],
-        })),
+      const rows = b.rows.map((r, ri) => new TableRow({
+        children: b.columns.map((_, i) => {
+          const rating = ratingFill(r[i] ?? "");
+          const fill = rating ?? (s.tables === "striped" && ri % 2 === 1 ? s.tintColor : undefined);
+          return new TableCell({
+            borders: borderFor(false),
+            margins: { top: cellPad, bottom: cellPad, left: 100, right: 100 },
+            shading: fill ? { type: ShadingType.CLEAR, color: "auto", fill } : undefined,
+            children: [new Paragraph({ children: [new TextRun({ text: r[i] ?? "", size: size - 2 })] })],
+          });
+        }),
       }));
       const out: (Paragraph | Table)[] = [];
       if (b.caption) out.push(new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: b.caption, bold: true, italics: true, size, color: s.accentColor })] }));
       const widths = columnWidths(b.columns, b.rows, widthPx * 15);
-      out.push(new Table({ width: { size: widthPx * 15, type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED, rows: [head, ...rows] }));
-      out.push(new Paragraph({ text: "" }));
+      out.push(new Table({
+        width: { size: widthPx * 15, type: WidthType.DXA }, columnWidths: widths, layout: TableLayoutType.FIXED, rows: [head, ...rows],
+        borders: s.tables === "bold" ? cellBorders("111827", 16) : undefined,
+      }));
+      out.push(new Paragraph({ text: "", spacing: { after: sp.after * 10 } }));
       return out;
     }
     case "orgchart":
@@ -111,56 +149,110 @@ function blockToDocx(b: Block, s: FormatStyle, variant: ChartVariant, widthPx: n
         new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
           rows: [
-            new TableRow({ children: b.roles.map(() => new TableCell({ borders: cellBorders("FFFFFF"), children: [new Paragraph({ spacing: { before: 600 }, children: [new TextRun({ text: "______________________", size })] })] })) }),
-            new TableRow({ children: b.roles.map((r) => new TableCell({ borders: cellBorders("FFFFFF"), children: [new Paragraph({ children: [new TextRun({ text: r, bold: true, size })] })] })) }),
+            new TableRow({ children: b.roles.map(() => new TableCell({ borders: noBorders, children: [new Paragraph({ spacing: { before: 600 }, children: [new TextRun({ text: "______________________", size })] })] })) }),
+            new TableRow({ children: b.roles.map((r) => new TableCell({ borders: noBorders, children: [new Paragraph({ children: [new TextRun({ text: r, bold: true, size })] })] })) }),
           ],
         }),
       ];
   }
 }
 
+function img(i: NonNullable<DocxOptions["logoImage"]>) {
+  return new ImageRun({ type: i.type, data: i.data, transformation: { width: i.width, height: i.height } });
+}
+
 function header(o: DocxOptions): Header {
-  const s = o.style, size = 16;
-  const line = s.header === "plain" ? "000000" : s.accentColor;
+  const s = o.style, small = 15;
+  const title = cased(o.content.title, s);
+  const banner = o.letterhead && !!o.letterheadImage;
+  const showCompany = o.letterhead && !banner;
+  const ctl: [string, string][] = [["Doc No", o.control.docNo], ["Issue Date", o.control.issueDate], ["Rev No", o.control.revision], ["Rev Date", o.control.revisionDate]];
   const children: (Paragraph | Table)[] = [];
-  if (o.letterhead && o.letterheadImage) {
-    children.push(new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [new ImageRun({ type: o.letterheadImage.type, data: o.letterheadImage.data, transformation: { width: o.letterheadImage.width, height: o.letterheadImage.height } })],
-    }));
+  if (banner) children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [img(o.letterheadImage!)] }));
+  const logoPara = (align: (typeof AlignmentType)[keyof typeof AlignmentType] = AlignmentType.LEFT) =>
+    showCompany && o.logoImage ? [new Paragraph({ alignment: align, children: [img(o.logoImage)] })] : [];
+  const ctlLines = () => ctl.map(([k, v]) => new Paragraph({ children: [new TextRun({ text: `${k}: `, bold: true, size: small }), new TextRun({ text: v, size: small })] }));
+  const companyName = (size: number, color: string, align: (typeof AlignmentType)[keyof typeof AlignmentType] = AlignmentType.LEFT) =>
+    new Paragraph({ alignment: align, children: [new TextRun({ text: o.companyName.toUpperCase(), bold: true, size, color })] });
+  const address = (color: string, align: (typeof AlignmentType)[keyof typeof AlignmentType] = AlignmentType.LEFT) =>
+    o.companyAddress ? [new Paragraph({ alignment: align, children: [new TextRun({ text: o.companyAddress, size: 14, color })] })] : [];
+  const line = cellBorders(s.accentColor);
+
+  switch (s.layout) {
+    case "banner": {
+      if (showCompany) {
+        children.push(...logoPara());
+        children.push(new Paragraph({ children: [new TextRun({ text: o.companyName.toUpperCase(), bold: true, size: 21, color: s.headingColor }), ...(o.companyAddress ? [new TextRun({ text: `   ${o.companyAddress}`, size: 14, color: "4B5563" })] : [])] }));
+      }
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({ children: [new TableCell({ columnSpan: 4, borders: noBorders, shading: { type: ShadingType.CLEAR, color: "auto", fill: s.headingColor }, margins: { top: 80, bottom: 80, left: 140, right: 140 },
+            children: [new Paragraph({ children: [new TextRun({ text: title, bold: true, size: 28, color: "FFFFFF" })] })] })] }),
+          new TableRow({ children: ctl.map(([k, v]) => new TableCell({ borders: noBorders, shading: { type: ShadingType.CLEAR, color: "auto", fill: s.tintColor }, margins: { top: 40, bottom: 40, left: 100, right: 100 },
+            children: [new Paragraph({ children: [new TextRun({ text: `${k}: `, bold: true, size: small }), new TextRun({ text: v, size: small })] })] })) }),
+        ],
+      }));
+      break;
+    }
+    case "letter": {
+      if (showCompany) {
+        children.push(...logoPara(AlignmentType.CENTER));
+        children.push(companyName(30, s.headingColor, AlignmentType.CENTER));
+        children.push(new Paragraph({ alignment: AlignmentType.CENTER, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: s.accentColor, space: 4 } },
+          children: o.companyAddress ? [new TextRun({ text: o.companyAddress, size: 15, color: "4B5563" })] : [] }));
+      }
+      children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120 }, children: [new TextRun({ text: title, bold: true, size: 26, color: s.headingColor })] }));
+      children.push(new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: ctl.map(([k, v]) => `${k}: ${v}`).join("   |   "), size: small, color: "4B5563" })] }));
+      break;
+    }
+    case "form": {
+      const dbl = cellBorders(s.accentColor, 6, BorderStyle.DOUBLE);
+      const rows: TableRow[] = [];
+      if (showCompany) {
+        rows.push(new TableRow({ children: [new TableCell({ columnSpan: 2, borders: dbl, shading: { type: ShadingType.CLEAR, color: "auto", fill: s.tintColor },
+          children: [...logoPara(AlignmentType.CENTER), companyName(24, "111827", AlignmentType.CENTER), ...address("111827", AlignmentType.CENTER)] })] }));
+      }
+      rows.push(new TableRow({ children: [
+        new TableCell({ borders: dbl, verticalAlign: "center", children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: title, bold: true, size: 24 })] })] }),
+        new TableCell({ borders: dbl, width: { size: 30, type: WidthType.PERCENTAGE }, children: ctlLines() }),
+      ] }));
+      children.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: cellBorders(s.accentColor, 6, BorderStyle.DOUBLE), rows }));
+      break;
+    }
+    case "minimal": {
+      if (showCompany) {
+        children.push(...logoPara());
+        children.push(new Paragraph({ children: [new TextRun({ text: o.companyName.toUpperCase(), bold: true, size: 17, color: "374151", characterSpacing: 30 })] }));
+      }
+      children.push(new Paragraph({ children: [new TextRun({ text: title, bold: true, size: 30, color: s.headingColor })] }));
+      children.push(new Paragraph({ border: { top: { style: BorderStyle.SINGLE, size: 4, color: "9CA3AF", space: 2 } },
+        children: [new TextRun({ text: ctl.map(([k, v]) => `${k}: ${v}`).join("  ·  "), size: small, color: "4B5563" })] }));
+      break;
+    }
+    case "grid":
+    default: {
+      const companyCell = new TableCell({
+        borders: line, width: { size: 34, type: WidthType.PERCENTAGE },
+        children: [...logoPara(), companyName(22, s.headingColor), ...address("4B5563")],
+      });
+      const titleCell = new TableCell({
+        borders: line, verticalAlign: "center",
+        children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: title, bold: true, size: 24, color: s.headingColor })] })],
+      });
+      const controlCell = new TableCell({ borders: line, width: { size: 28, type: WidthType.PERCENTAGE }, children: ctlLines() });
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [new TableRow({ children: showCompany ? [companyCell, titleCell, controlCell] : [titleCell, controlCell] })],
+      }));
+    }
   }
-  const band = s.header === "band";
-  const companyCell = new TableCell({
-    borders: cellBorders(line), width: { size: 34, type: WidthType.PERCENTAGE },
-    shading: band ? { type: ShadingType.CLEAR, color: "auto", fill: s.headingColor } : undefined,
-    children: [
-      ...(o.logoImage ? [new Paragraph({ children: [new ImageRun({ type: o.logoImage.type, data: o.logoImage.data, transformation: { width: o.logoImage.width, height: o.logoImage.height } })] })] : []),
-      new Paragraph({ children: [new TextRun({ text: o.companyName.toUpperCase(), bold: true, size: 22, color: band ? "FFFFFF" : s.headingColor })] }),
-      ...(o.companyAddress ? [new Paragraph({ children: [new TextRun({ text: o.companyAddress, size: 14, color: band ? "FFFFFF" : "4B5563" })] })] : []),
-    ],
-  });
-  const titleCell = new TableCell({
-    borders: cellBorders(line), verticalAlign: "center",
-    children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: cased(o.content.title, s), bold: true, size: 24, color: s.headingColor })] })],
-  });
-  const rows: [string, string][] = [["Doc No", o.control.docNo], ["Issue Date", o.control.issueDate], ["Rev No", o.control.revision], ["Rev Date", o.control.revisionDate]];
-  const controlCell = new TableCell({
-    borders: cellBorders(line), width: { size: 28, type: WidthType.PERCENTAGE },
-    children: rows.map(([k, v]) => new Paragraph({ children: [new TextRun({ text: `${k}: `, bold: true, size }), new TextRun({ text: v, size })] })),
-  });
-  const showCompany = o.letterhead && !o.letterheadImage;
-  children.push(new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [new TableRow({ children: showCompany ? [companyCell, titleCell, controlCell] : [titleCell, controlCell] })],
-  }));
-  if (s.header === "rule") {
-    children.push(new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: s.accentColor, space: 2 } }, children: [] }));
-  }
+  children.push(new Paragraph({ text: "", spacing: { after: 60 } }));
   return new Header({ children });
 }
 
 export async function buildDocx(o: DocxOptions): Promise<Buffer> {
-  const variant = o.chartVariant ?? (o.style.header === "box" ? "boxes" : o.style.header === "band" ? "cards" : "rounded");
+  const variant = o.chartVariant ?? o.style.chart;
   const landscape = o.control.orientation === "landscape";
   const body = o.content.blocks.flatMap((b) => blockToDocx(b, o.style, variant, CONTENT_WIDTH_PX[o.control.orientation]));
   const doc = new Document({

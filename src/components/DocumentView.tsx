@@ -1,5 +1,6 @@
+import type { CSSProperties, ReactNode } from "react";
 import type { Block, DocControl, DocumentContent } from "@/lib/zed/types";
-import type { FormatStyle } from "@/lib/zed/styles";
+import { LIST_MARK, SPACING, type FormatStyle } from "@/lib/zed/styles";
 import { flowSvg, orgChartSvg, type ChartVariant } from "@/lib/render/svg";
 import { ratingFill } from "@/lib/render/shade";
 
@@ -12,89 +13,205 @@ export function DocumentView({
   companyAddress?: string | null; letterhead: boolean; draft: boolean; chartVariant?: ChartVariant;
   letterheadUrl?: string | null; logoUrl?: string | null;
 }) {
-  const banner = letterhead && !!letterheadUrl;
-  const variant: ChartVariant = chartVariant ?? (style.header === "box" ? "boxes" : style.header === "band" ? "cards" : "rounded");
+  const variant: ChartVariant = chartVariant ?? style.chart;
   const cased = (s: string) => (style.headingCase === "upper" ? s.toUpperCase() : s);
-  const border = style.header === "plain" ? "#000" : hex(style.accentColor);
-  const band = style.header === "band";
+  const sp = SPACING[style.spacing];
 
   return (
     <article
       className={`doc-page relative ${control.orientation === "landscape" ? "doc-landscape" : ""}`}
-      style={{ fontFamily: style.cssFont, fontSize: `${style.bodySizePt}pt`, lineHeight: 1.45 }}
+      style={{ fontFamily: style.cssFont, fontSize: `${style.bodySizePt}pt`, lineHeight: sp.line }}
     >
       {draft && <div className="pointer-events-none absolute right-6 top-1 rotate-6 rounded border-2 border-red-400 px-2 text-xs font-bold tracking-widest text-red-400">DRAFT</div>}
-      {banner && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={letterheadUrl!} alt="Letterhead" className="mb-2 block max-h-[32mm] w-full object-contain" />
-      )}
-      <table className="mb-4 w-full border-collapse">
-        <tbody>
-          <tr>
-            {letterhead && !banner && (
-              <td
-                className="w-[34%] px-2 py-1 align-middle"
-                style={{ border: `1px solid ${border}`, background: band ? hex(style.headingColor) : undefined, color: band ? "#fff" : hex(style.headingColor) }}
-              >
-                {logoUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={logoUrl} alt="Logo" className="mb-1 max-h-12 max-w-[70px] object-contain" />
-                )}
-                <div className="text-[11pt] font-bold leading-tight tracking-wide">{companyName.toUpperCase()}</div>
-                {companyAddress && <div className="text-[7.5pt] leading-snug opacity-80">{companyAddress}</div>}
-              </td>
-            )}
-            <td className="px-2 py-1 text-center align-middle" style={{ border: `1px solid ${border}` }}>
-              <h1 className="text-[12.5pt] font-bold leading-tight" style={{ color: hex(style.headingColor) }}>{cased(content.title)}</h1>
-            </td>
-            <td className="w-[28%] px-2 py-1 align-middle text-[8pt] leading-snug" style={{ border: `1px solid ${border}` }}>
-              {[["Doc No", control.docNo], ["Issue Date", control.issueDate], ["Rev No", control.revision], ["Rev Date", control.revisionDate]].map(([k, v]) => (
-                <div key={k}><b>{k}:</b> {v}</div>
-              ))}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      {style.header === "rule" && <div className="-mt-3 mb-4 h-[3px]" style={{ background: hex(style.accentColor) }} />}
+      <DocHeader style={style} control={control} title={cased(content.title)} companyName={companyName} companyAddress={companyAddress}
+        letterhead={letterhead} letterheadUrl={letterheadUrl} logoUrl={logoUrl} />
       {content.blocks.map((b, i) => <BlockView key={i} b={b} style={style} variant={variant} cased={cased} />)}
     </article>
   );
 }
 
-function BlockView({ b, style, variant, cased }: { b: Block; style: FormatStyle; variant: ChartVariant; cased: (s: string) => string }) {
-  switch (b.type) {
-    case "heading": {
-      const size = b.level === 1 ? "13pt" : b.level === 2 ? "11.5pt" : "10.5pt";
-      return <h2 className="mb-1 mt-4 font-bold" style={{ color: hex(style.headingColor), fontSize: size }}>{cased(b.text)}</h2>;
-    }
-    case "paragraph": return <p className="mb-2 text-justify">{b.text}</p>;
-    case "bullets": return <ul className="mb-2 list-disc pl-6">{b.items.map((t, i) => <li key={i}>{t}</li>)}</ul>;
-    case "numbered": return <ol className="mb-2 list-decimal pl-6">{b.items.map((t, i) => <li key={i}>{t}</li>)}</ol>;
-    case "table":
+// ---------------------------------------------------------------------------
+// Header layouts
+
+function DocHeader({ style: s, control, title, companyName, companyAddress, letterhead, letterheadUrl, logoUrl }: {
+  style: FormatStyle; control: DocControl; title: string; companyName: string; companyAddress?: string | null;
+  letterhead: boolean; letterheadUrl?: string | null; logoUrl?: string | null;
+}) {
+  const banner = letterhead && !!letterheadUrl;
+  const showCompany = letterhead && !banner;
+  const ctl: [string, string][] = [["Doc No", control.docNo], ["Issue Date", control.issueDate], ["Rev No", control.revision], ["Rev Date", control.revisionDate]];
+  const accent = hex(s.accentColor), head = hex(s.headingColor);
+  const logo = logoUrl && showCompany
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={logoUrl} alt="Logo" className="max-h-12 max-w-[70px] object-contain" /> : null;
+  const bannerImg = banner
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={letterheadUrl!} alt="Letterhead" className="mb-2 block max-h-[32mm] w-full object-contain" /> : null;
+  const cell = (extra: CSSProperties = {}): CSSProperties => ({ border: `1px solid ${accent}`, padding: "4px 8px", verticalAlign: "middle", ...extra });
+
+  switch (s.layout) {
+    case "banner":
       return (
-        <div className="mb-3 overflow-x-auto">
-          {b.caption && <p className="mb-1 font-semibold italic" style={{ color: hex(style.accentColor) }}>{b.caption}</p>}
-          <table className="w-full border-collapse text-[0.92em]">
-            <thead>
-              <tr>{b.columns.map((c, i) => (
-                <th key={i} className="px-2 py-1 text-left" style={{ background: hex(style.tableHeaderFill), color: hex(style.tableHeaderText), border: "1px solid #9CA3AF" }}>{c}</th>
-              ))}</tr>
-            </thead>
+        <div className="mb-4">
+          {bannerImg}
+          {showCompany && (
+            <div className="mb-1 flex items-center gap-2" style={{ color: head }}>
+              {logo}<div><b className="text-[10.5pt] tracking-wide">{companyName.toUpperCase()}</b>
+                {companyAddress && <span className="ml-2 text-[7.5pt] opacity-75">{companyAddress}</span>}</div>
+            </div>
+          )}
+          <div className="px-3 py-2 text-[14pt] font-bold text-white" style={{ background: head }}>{title}</div>
+          <div className="grid grid-cols-4 text-[7.5pt]" style={{ background: hex(s.tintColor) }}>
+            {ctl.map(([k, v]) => <div key={k} className="px-2 py-1"><b>{k}:</b> {v}</div>)}
+          </div>
+        </div>
+      );
+    case "letter":
+      return (
+        <div className="mb-5">
+          {bannerImg}
+          {showCompany && (
+            <div className="pb-2 text-center" style={{ borderBottom: `2px solid ${accent}` }}>
+              {logo && <div className="mb-1 flex justify-center">{logo}</div>}
+              <div className="text-[15pt] font-bold tracking-wider" style={{ color: head }}>{companyName.toUpperCase()}</div>
+              {companyAddress && <div className="text-[8pt] text-gray-600">{companyAddress}</div>}
+            </div>
+          )}
+          <div className="mt-3 text-center text-[13pt] font-bold" style={{ color: head }}>{title}</div>
+          <div className="mt-1 text-right text-[7.5pt] text-gray-600">{ctl.map(([k, v]) => `${k}: ${v}`).join("   |   ")}</div>
+        </div>
+      );
+    case "form":
+      return (
+        <div className="mb-4">
+          {bannerImg}
+          <table className="w-full border-collapse" style={{ border: `3px double ${accent}` }}>
             <tbody>
-              {b.rows.map((r, i) => (
-                <tr key={i}>{b.columns.map((_, j) => <td key={j} className="px-2 py-1 align-top" style={{ border: "1px solid #9CA3AF", background: ratingFill(r[j] ?? "") ? hex(ratingFill(r[j] ?? "")!) : undefined }}>{r[j] ?? ""}</td>)}</tr>
-              ))}
+              {showCompany && (
+                <tr>
+                  <td colSpan={2} style={cell({ textAlign: "center", background: hex(s.tintColor), borderBottom: `3px double ${accent}` })}>
+                    <div className="flex items-center justify-center gap-3">{logo}<div>
+                      <div className="text-[12pt] font-bold tracking-wide">{companyName.toUpperCase()}</div>
+                      {companyAddress && <div className="text-[7.5pt]">{companyAddress}</div>}
+                    </div></div>
+                  </td>
+                </tr>
+              )}
+              <tr>
+                <td style={cell({ textAlign: "center" })}><div className="text-[12pt] font-bold">{title}</div></td>
+                <td style={cell({ width: "30%", fontSize: "7.5pt", lineHeight: 1.35 })}>{ctl.map(([k, v]) => <div key={k}><b>{k}:</b> {v}</div>)}</td>
+              </tr>
             </tbody>
           </table>
         </div>
       );
+    case "minimal":
+      return (
+        <div className="mb-5">
+          {bannerImg}
+          {showCompany && <div className="flex items-center gap-2 text-[8.5pt] font-semibold tracking-[0.15em] text-gray-700">{logo}{companyName.toUpperCase()}</div>}
+          <div className="mt-1 text-[15pt] font-bold" style={{ color: head }}>{title}</div>
+          <div className="mt-1 border-t border-gray-400 pt-1 text-[7.5pt] text-gray-600">{ctl.map(([k, v]) => `${k}: ${v}`).join("  ·  ")}</div>
+        </div>
+      );
+    case "grid":
+    default:
+      return (
+        <div className="mb-4">
+          {bannerImg}
+          <table className="w-full border-collapse">
+            <tbody>
+              <tr>
+                {showCompany && (
+                  <td className="w-[34%]" style={cell({ color: head })}>
+                    {logo && <div className="mb-1">{logo}</div>}
+                    <div className="text-[11pt] font-bold leading-tight tracking-wide">{companyName.toUpperCase()}</div>
+                    {companyAddress && <div className="text-[7.5pt] leading-snug opacity-80">{companyAddress}</div>}
+                  </td>
+                )}
+                <td style={cell({ textAlign: "center" })}><h1 className="text-[12.5pt] font-bold leading-tight" style={{ color: head }}>{title}</h1></td>
+                <td className="w-[28%]" style={cell({ fontSize: "8pt", lineHeight: 1.35 })}>{ctl.map(([k, v]) => <div key={k}><b>{k}:</b> {v}</div>)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Blocks
+
+function Heading({ s, level, children }: { s: FormatStyle; level: number; children: ReactNode }) {
+  const size = level === 1 ? 13 : level === 2 ? 11.5 : 10.5;
+  const base: CSSProperties = { color: hex(s.headingColor), fontSize: `${size * (s.bodySizePt / 11)}pt`, fontWeight: 700, marginTop: s.spacing === "compact" ? 10 : 16, marginBottom: 6 };
+  const look: Record<FormatStyle["headings"], CSSProperties> = {
+    plain: {},
+    bar: { background: hex(s.tintColor), borderLeft: `5px solid ${hex(s.accentColor)}`, padding: "3px 8px" },
+    underline: { borderBottom: `1.5px solid ${hex(s.accentColor)}`, paddingBottom: 2 },
+    boxed: { border: `1px solid ${hex(s.accentColor)}`, background: hex(s.tintColor), padding: "3px 8px" },
+  };
+  return <h2 style={{ ...base, ...(level > 2 && s.headings !== "underline" ? {} : look[s.headings]) }}>{children}</h2>;
+}
+
+function BlockView({ b, style: s, variant, cased }: { b: Block; style: FormatStyle; variant: ChartVariant; cased: (t: string) => string }) {
+  const after = `${SPACING[s.spacing].after}pt`;
+  switch (b.type) {
+    case "heading": return <Heading s={s} level={b.level}>{cased(b.text)}</Heading>;
+    case "paragraph": return <p className="text-justify" style={{ marginBottom: after }}>{b.text}</p>;
+    case "bullets":
+      return (
+        <ul style={{ marginBottom: after }}>
+          {b.items.map((t, i) => (
+            <li key={i} className="flex gap-2 pl-2" style={{ marginBottom: 2 }}>
+              <span style={{ color: hex(s.accentColor) }}>{LIST_MARK[s.list]}</span><span className="flex-1">{t}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    case "numbered":
+      return (
+        <ol style={{ marginBottom: after }}>
+          {b.items.map((t, i) => (
+            <li key={i} className="flex gap-2 pl-2" style={{ marginBottom: 2 }}>
+              <b style={{ color: hex(s.accentColor), minWidth: "1.4em" }}>{i + 1}.</b><span className="flex-1">{t}</span>
+            </li>
+          ))}
+        </ol>
+      );
+    case "table": {
+      const line = s.tables === "bold" ? "1.5px solid #374151" : "1px solid #9CA3AF";
+      const cellStyle = (r: number, value: string, isHead = false): CSSProperties => {
+        const rating = !isHead && ratingFill(value);
+        const stripe = s.tables === "striped" && !isHead && r % 2 === 1 ? hex(s.tintColor) : undefined;
+        const borders: CSSProperties = s.tables === "lines"
+          ? { borderTop: isHead ? `1.5px solid ${hex(s.accentColor)}` : undefined, borderBottom: isHead ? `1.5px solid ${hex(s.accentColor)}` : "1px solid #D1D5DB" }
+          : { border: s.tables === "striped" ? "1px solid #E5E7EB" : line };
+        return {
+          ...borders, padding: s.spacing === "compact" ? "2px 6px" : "4px 8px", verticalAlign: "top", textAlign: "left",
+          background: isHead ? hex(s.tableHeaderFill) : rating ? hex(rating) : stripe,
+          color: isHead ? hex(s.tableHeaderText) : undefined,
+        };
+      };
+      return (
+        <div className="overflow-x-auto" style={{ marginBottom: after }}>
+          {b.caption && <p className="mb-1 font-semibold italic" style={{ color: hex(s.accentColor) }}>{b.caption}</p>}
+          <table className="w-full border-collapse text-[0.92em]" style={s.tables === "bold" ? { border: "2px solid #111827" } : undefined}>
+            <thead><tr>{b.columns.map((c, i) => <th key={i} style={cellStyle(0, c, true)}>{c}</th>)}</tr></thead>
+            <tbody>
+              {b.rows.map((r, i) => <tr key={i}>{b.columns.map((_, j) => <td key={j} style={cellStyle(i, r[j] ?? "")}>{r[j] ?? ""}</td>)}</tr>)}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
     case "orgchart":
-      return <div className="my-3 overflow-x-auto text-center [&>svg]:mx-auto [&>svg]:h-auto [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: orgChartSvg(b.nodes, style, variant) }} />;
+      return <div className="my-3 overflow-x-auto text-center [&>svg]:mx-auto [&>svg]:h-auto [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: orgChartSvg(b.nodes, s, variant) }} />;
     case "flow":
       return (
         <div className="my-3">
-          {b.caption && <p className="mb-1 font-semibold" style={{ color: hex(style.accentColor) }}>{b.caption}</p>}
-          <div className="text-center [&>svg]:mx-auto [&>svg]:h-auto [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: flowSvg(b.steps, style) }} />
+          {b.caption && <p className="mb-1 font-semibold" style={{ color: hex(s.accentColor) }}>{b.caption}</p>}
+          <div className="text-center [&>svg]:mx-auto [&>svg]:h-auto [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: flowSvg(b.steps, s) }} />
         </div>
       );
     case "signoff":

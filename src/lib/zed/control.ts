@@ -19,7 +19,7 @@ export function controlFor(
   const rev = Math.max(0, doc.version - 1);
   return {
     docNo: formatDocNo(project.doc_no_pattern || DEFAULT_PATTERN, {
-      PREFIX: prefix, PP: param ? String(param.no).padStart(2, "0") : doc.milestone, CODE: dt?.code ?? "DOC", REF: ref,
+      PREFIX: prefix, PP: param ? String(param.no).padStart(2, "0") : "00", CODE: dt?.code ?? "DOC", REF: ref,
     }),
     issueDate: fmt(doc.created_at),
     revision: String(rev).padStart(2, "0"),

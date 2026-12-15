@@ -1,7 +1,8 @@
 import { requireUser, HttpError } from "@/lib/supabase/server";
 import { jsonError, logUsage, projectContext } from "@/lib/data";
 import { generateDocument, rewriteSentences } from "@/lib/ai/tasks";
-import { docTypeById } from "@/lib/zed/catalogue";
+import { docTypeById, parameterById } from "@/lib/zed/catalogue";
+import { PRESENTATIONS, type Presentation } from "@/lib/zed/styles";
 import { fingerprints, replaceSentences } from "@/lib/uniqueness";
 import type { DocLength, DocumentContent } from "@/lib/zed/types";
 
@@ -19,11 +20,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const body = await req.json();
     const dt = docTypeById(body.docTypeId);
     if (!dt) throw new HttpError(400, "Unknown document type.");
+    if (body.milestone === "M1") throw new HttpError(400, "M1 has no documents. Use M1 portal text for the baseline study.");
     if (!dt.milestones.includes(body.milestone)) throw new HttpError(400, `${dt.title} does not belong to ${body.milestone}.`);
 
     const project = await projectContext(supabase, id, user.id);
     if (!project.understanding) throw new HttpError(409, "Confirm the company understanding before generating documents.");
-    const { data: proj } = await supabase.from("projects").select("default_length").eq("id", id).single();
+    const { data: proj } = await supabase.from("projects").select("default_length, default_presentation").eq("id", id).single();
+    const presentation: Presentation = PRESENTATIONS.some((p) => p.id === body.presentation) ? body.presentation : (proj?.default_presentation ?? "auto");
+    // The consultant's inputs for this parameter at this milestone (shared with the portal page).
+    let consultantInputs: string | undefined;
+    if (dt.parameter) {
+      const pno = parameterById(dt.parameter)?.no;
+      const { data: obs } = await supabase.from("portal_entries").select("fields").eq("project_id", id).eq("milestone", body.milestone).eq("ref", `obs-${pno}`).maybeSingle();
+      const f = (obs?.fields ?? {}) as { observations?: string; opinion?: string };
+      consultantInputs = [f.observations && `Observations: ${f.observations}`, f.opinion && `Consultant's opinion: ${f.opinion}`].filter(Boolean).join("\n") || undefined;
+    }
     const length: DocLength = body.length ?? proj?.default_length ?? "standard";
 
     let referenceText: string | undefined;
@@ -36,7 +47,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const subject = typeof body.subject === "string" && body.subject.trim() ? body.subject.trim().slice(0, 120) : undefined;
     if (dt.perItem && !subject) throw new HttpError(400, `Name the ${dt.perItem.kind} for ${dt.title}.`);
     const gen = await generateDocument({ project, docTypeId: dt.id, length, instructions: body.instructions, referenceText, subject,
-      secondLanguage: body.secondLanguage === "mr" || body.secondLanguage === "hi" ? body.secondLanguage : undefined });
+      secondLanguage: body.secondLanguage === "mr" || body.secondLanguage === "hi" ? body.secondLanguage : undefined,
+      presentation, consultantInputs, milestone: body.milestone });
     await logUsage(supabase, user.id, id, gen.usage);
     let content: DocumentContent = subject ? { ...gen.content, title: `${dt.title} – ${subject}` } : gen.content;
 

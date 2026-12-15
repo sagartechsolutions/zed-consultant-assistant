@@ -45,8 +45,8 @@ export function DocumentWorkspace({ doc, project, control }: { doc: Doc; project
   const saveEdits = async () => {
     if (await call(`/api/documents/${doc.id}`, { content, title: content.title }, "Saving…")) { setEditing(false); router.refresh(); }
   };
-  const askAi = async () => {
-    const j = await call(`/api/documents/${doc.id}/revise`, { instruction }, "Making the change…");
+  const askAi = async (preset?: string) => {
+    const j = await call(`/api/documents/${doc.id}/revise`, { instruction: preset ?? instruction }, "Making the change…");
     if (j) { setContent(j.content); setInstruction(""); router.refresh(); }
   };
   const act = async (action: string) => {
@@ -87,8 +87,21 @@ export function DocumentWorkspace({ doc, project, control }: { doc: Doc; project
               placeholder="Ask AI to change this document, e.g. “add forklift and crane hazards” or “make it shorter”" />
             <div className="flex gap-2">
               <VoiceInput compact onText={(t) => setInstruction((x) => (x ? x + " " : "") + t)} />
-              <button className="btn-primary" onClick={askAi} disabled={!instruction.trim() || !!busy}>Change</button>
+              <button className="btn-primary" onClick={() => askAi()} disabled={!instruction.trim() || !!busy}>Change</button>
             </div>
+          </div>
+        )}
+        {draft && !editing && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-gray-500">Quick change:</span>
+            {[
+              ["Text form", "Rewrite this document in text form: headings, short paragraphs and numbered steps. Keep a table only where a form must be filled in by hand (records, checksheets). Keep all facts."],
+              ["Table form", "Rewrite this document so that procedures, responsibilities and checks are in clear tables wherever that helps. Keep all facts."],
+              ["Shorter", "Make this document about 30% shorter without losing any requirement or responsibility."],
+              ["Simpler words", "Use very simple words that shop-floor workers understand. Keep all facts."],
+            ].map(([label, text]) => (
+              <button key={label} className="chip bg-white ring-1 ring-gray-300 hover:bg-gray-50" disabled={!!busy} onClick={() => askAi(text)}>{label}</button>
+            ))}
           </div>
         )}
         {hasVisual && (
