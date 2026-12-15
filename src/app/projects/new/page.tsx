@@ -3,11 +3,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { SECTORS } from "@/lib/zed/sectors";
+import { companyPrefix } from "@/lib/zed/prefix";
 
 export default function NewProject() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [name, setName] = useState("");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -22,6 +25,8 @@ export default function NewProject() {
       zed_id: f.get("zed_id") || null,
       enterprise_size: f.get("enterprise_size") || null,
       target_level: f.get("target_level"),
+      nic_division: f.get("nic_division") ? Number(f.get("nic_division")) : null,
+      doc_prefix: String(f.get("doc_prefix") ?? "").trim().toUpperCase() || null,
       address: f.get("address") || null,
       contact_person: f.get("contact_person") || null,
       contact_phone: f.get("contact_phone") || null,
@@ -46,7 +51,7 @@ export default function NewProject() {
           <button className="btn-secondary" disabled>Import</button>
         </div>
         <form onSubmit={submit} className="card grid gap-4 p-5 sm:grid-cols-2">
-          <div className="sm:col-span-2"><label className="label">MSME name *</label><input name="msme_name" className="input" required /></div>
+          <div className="sm:col-span-2"><label className="label">MSME name *</label><input name="msme_name" className="input" required value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div><label className="label">Udyam registration number</label><input name="udyam_number" className="input" placeholder="UDYAM-MH-00-0000000" /></div>
           <div><label className="label">ZED ID</label><input name="zed_id" className="input" /></div>
           <div>
@@ -60,6 +65,19 @@ export default function NewProject() {
             <select name="target_level" className="input" defaultValue="silver">
               <option value="silver">Silver (14 parameters)</option><option value="gold">Gold (20 parameters)</option>
             </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label">Industry sector (NIC division)</label>
+            <select name="nic_division" className="input" defaultValue="">
+              <option value="">Select the sector</option>
+              {SECTORS.map((s) => <option key={s.division} value={s.division}>{s.division} – {s.name}</option>)}
+            </select>
+            <p className="mt-1 text-xs text-gray-500">Used to add what assessors in this sector look for, from the official ZED sector guidance.</p>
+          </div>
+          <div>
+            <label className="label">Document number prefix</label>
+            <input name="doc_prefix" className="input uppercase" maxLength={8} placeholder={name ? companyPrefix(name) : "e.g. SE"} />
+            <p className="mt-1 text-xs text-gray-500">Doc numbers look like {(name ? companyPrefix(name) : "SE")}/2.1.1/SOP.</p>
           </div>
           <div className="sm:col-span-2"><label className="label">Factory address</label><textarea name="address" className="input" rows={2} /></div>
           <div><label className="label">Contact person</label><input name="contact_person" className="input" /></div>

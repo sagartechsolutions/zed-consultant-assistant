@@ -1,6 +1,7 @@
 import type { Block, DocControl, DocumentContent } from "@/lib/zed/types";
 import type { FormatStyle } from "@/lib/zed/styles";
 import { flowSvg, orgChartSvg, type ChartVariant } from "@/lib/render/svg";
+import { ratingFill } from "@/lib/render/shade";
 
 const hex = (h: string) => `#${h}`;
 
@@ -13,39 +14,38 @@ export function DocumentView({
   const variant: ChartVariant = chartVariant ?? (style.header === "box" ? "boxes" : style.header === "band" ? "cards" : "rounded");
   const cased = (s: string) => (style.headingCase === "upper" ? s.toUpperCase() : s);
   const border = style.header === "plain" ? "#000" : hex(style.accentColor);
+  const band = style.header === "band";
 
   return (
-    <article className="doc-page relative" style={{ fontFamily: style.cssFont, fontSize: `${style.bodySizePt}pt`, lineHeight: 1.45 }}>
-      {draft && <div className="pointer-events-none absolute right-6 top-4 rotate-6 rounded border-2 border-red-400 px-2 text-xs font-bold tracking-widest text-red-400">DRAFT</div>}
-      {letterhead && (
-        <div
-          className="mb-2 text-center"
-          style={{
-            background: style.header === "band" ? hex(style.headingColor) : undefined,
-            color: style.header === "band" ? "#fff" : hex(style.headingColor),
-            borderBottom: style.header === "rule" ? `3px solid ${hex(style.accentColor)}` : undefined,
-            padding: style.header === "band" ? "6px" : "2px 0 4px",
-          }}
-        >
-          <div className="text-[15pt] font-bold tracking-wide">{companyName.toUpperCase()}</div>
-          {companyAddress && <div className="text-[8.5pt] opacity-80">{companyAddress}</div>}
-        </div>
-      )}
-      <h1 className="my-2 text-center text-[13pt] font-bold" style={{ color: hex(style.headingColor) }}>{cased(content.title)}</h1>
-      <table className="mb-4 w-full border-collapse text-[8pt]">
+    <article
+      className={`doc-page relative ${control.orientation === "landscape" ? "doc-landscape" : ""}`}
+      style={{ fontFamily: style.cssFont, fontSize: `${style.bodySizePt}pt`, lineHeight: 1.45 }}
+    >
+      {draft && <div className="pointer-events-none absolute right-6 top-1 rotate-6 rounded border-2 border-red-400 px-2 text-xs font-bold tracking-widest text-red-400">DRAFT</div>}
+      <table className="mb-4 w-full border-collapse">
         <tbody>
           <tr>
-            {[["Doc No", control.docNo], ["Rev", control.revision], ["Effective", control.effectiveDate]].map(([k, v]) => (
-              <td key={k} className="px-1.5 py-0.5" style={{ border: `1px solid ${border}` }}><b>{k}:</b> {v}</td>
-            ))}
-          </tr>
-          <tr>
-            {[["Prepared by", control.preparedBy], ["Approved by", control.approvedBy], ["Status", draft ? "DRAFT" : "Controlled copy"]].map(([k, v]) => (
-              <td key={k} className="px-1.5 py-0.5" style={{ border: `1px solid ${border}` }}><b>{k}:</b> {v}</td>
-            ))}
+            {letterhead && (
+              <td
+                className="w-[34%] px-2 py-1 align-middle"
+                style={{ border: `1px solid ${border}`, background: band ? hex(style.headingColor) : undefined, color: band ? "#fff" : hex(style.headingColor) }}
+              >
+                <div className="text-[11pt] font-bold leading-tight tracking-wide">{companyName.toUpperCase()}</div>
+                {companyAddress && <div className="text-[7.5pt] leading-snug opacity-80">{companyAddress}</div>}
+              </td>
+            )}
+            <td className="px-2 py-1 text-center align-middle" style={{ border: `1px solid ${border}` }}>
+              <h1 className="text-[12.5pt] font-bold leading-tight" style={{ color: hex(style.headingColor) }}>{cased(content.title)}</h1>
+            </td>
+            <td className="w-[28%] px-2 py-1 align-middle text-[8pt] leading-snug" style={{ border: `1px solid ${border}` }}>
+              {[["Doc No", control.docNo], ["Issue Date", control.issueDate], ["Rev No", control.revision], ["Rev Date", control.revisionDate]].map(([k, v]) => (
+                <div key={k}><b>{k}:</b> {v}</div>
+              ))}
+            </td>
           </tr>
         </tbody>
       </table>
+      {style.header === "rule" && <div className="-mt-3 mb-4 h-[3px]" style={{ background: hex(style.accentColor) }} />}
       {content.blocks.map((b, i) => <BlockView key={i} b={b} style={style} variant={variant} cased={cased} />)}
     </article>
   );
@@ -72,7 +72,7 @@ function BlockView({ b, style, variant, cased }: { b: Block; style: FormatStyle;
             </thead>
             <tbody>
               {b.rows.map((r, i) => (
-                <tr key={i}>{b.columns.map((_, j) => <td key={j} className="px-2 py-1 align-top" style={{ border: "1px solid #9CA3AF" }}>{r[j] ?? ""}</td>)}</tr>
+                <tr key={i}>{b.columns.map((_, j) => <td key={j} className="px-2 py-1 align-top" style={{ border: "1px solid #9CA3AF", background: ratingFill(r[j] ?? "") ? hex(ratingFill(r[j] ?? "")!) : undefined }}>{r[j] ?? ""}</td>)}</tr>
               ))}
             </tbody>
           </table>

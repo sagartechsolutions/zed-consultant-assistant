@@ -51,3 +51,12 @@ Not yet: AE ZED import, team logins, ZIP export of a whole milestone, letterhead
 | `src/lib/export/docx.ts` | Word export |
 | `src/lib/render/svg.ts` | Organogram and flow chart drawings |
 | `supabase/migrations/0001_init.sql` | Tables, protection rules, row-level security |
+
+## ZED knowledge in the app
+
+- `src/lib/zed/catalogue.ts`: all 20 parameters with numbered requirements and the evidence assessors look for
+  (from the QCI Gold training material), and about 100 document types numbered by requirement (e.g. 2.1.1 Cleaning SOP).
+- `src/lib/zed/sectors.ts`: sector items from the official ZED guidance documents for NIC divisions 10–33.
+  Set the sector on a project to steer documents towards what assessors in that sector check.
+- Document numbers follow `PREFIX/ref/CODE`, e.g. `SE/3.2.1/HIRA`. Registers print landscape; High/Medium/Low cells are coloured.
+- Run `supabase/migrations/0002_sector_docno.sql` after `0001_init.sql`.

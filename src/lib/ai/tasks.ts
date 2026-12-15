@@ -5,7 +5,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { anthropic, MODEL_DRAFT, MODEL_LIGHT, fallbackFor, usageOf, AiRefusalError, type UsageRecord } from "./client";
 import { ZED_KNOWLEDGE, approachFor } from "./knowledge";
 import { DocumentContentSchema, type DocumentContent, type DocLength } from "@/lib/zed/types";
-import { docTypeById, parameterById } from "@/lib/zed/catalogue";
+import { docTypeById, parameterById, parametersFor, requirementByNo } from "@/lib/zed/catalogue";
+import { sectorNotes } from "@/lib/zed/sectors";
 
 type System = Anthropic.Beta.BetaTextBlockParam[];
 
@@ -33,6 +34,7 @@ export interface ProjectContext {
   understanding?: string | null;
   writingTone: string;
   consultantStyle?: string;
+  nicDivision?: number | null;
 }
 
 export function companyContext(p: ProjectContext): string {
@@ -44,6 +46,7 @@ export function companyContext(p: ProjectContext): string {
     p.enterpriseSize ? `Size: ${p.enterpriseSize}` : "",
     p.address ? `Address: ${p.address}` : "",
     `Profile: ${JSON.stringify(p.profile)}`,
+    sectorNotes(p.nicDivision, parametersFor(p.targetLevel).map((x) => x.no)),
     p.understanding ? `Confirmed understanding: ${p.understanding}` : "",
     `Writing tone: ${p.writingTone}`,
     p.consultantStyle ? `Consultant's style notes: ${p.consultantStyle}` : "",
@@ -146,12 +149,15 @@ export async function generateDocument(input: {
   const dt = docTypeById(input.docTypeId);
   if (!dt) throw new Error(`Unknown document type ${input.docTypeId}`);
   const param = dt.parameter ? parameterById(dt.parameter) : null;
+  const req = dt.requirement ? requirementByNo(dt.requirement) : undefined;
   const model = MODEL_DRAFT;
 
   const parts = [
-    `Write: ${dt.title}`,
+    `Write: ${dt.title} (document ${dt.ref})`,
     param ? `ZED parameter: ${param.no}. ${param.name}` : `Milestone document (${dt.milestones.join("/")})`,
+    req ? `Requirement ${req.no}: ${req.text}. Assessor looks for: ${req.evidence.join("; ")}.` : "",
     `It must cover:\n${dt.mustInclude.map((m) => `- ${m}`).join("\n")}`,
+    dt.orientation === "landscape" ? "This prints on a landscape page: tables may have up to 11 columns." : "This prints on a portrait page: keep tables to 7 columns or fewer.",
     `Writing approach for this company: ${approachFor(input.project.id + dt.id)}`,
     LENGTH_HINT[input.length],
     input.instructions ? `Consultant's instructions: ${input.instructions}` : "",

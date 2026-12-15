@@ -23,9 +23,13 @@ body { background: #f6f7f9; color: #111827; }
 
 /* Printed documents: A4 with the document's own style */
 .doc-page { width: 210mm; min-height: 297mm; padding: 16mm 18mm; background: #fff; margin: 0 auto; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-@media (max-width: 860px) { .doc-page { width: 100%; min-height: auto; padding: 18px; } }
+.doc-page.doc-landscape { width: 297mm; min-height: 210mm; padding: 12mm 14mm; }
+@media (max-width: 1180px) { .doc-page.doc-landscape { width: 100%; min-height: auto; } }
+@media (max-width: 860px) { .doc-page, .doc-page.doc-landscape { width: 100%; min-height: auto; padding: 18px; } }
 @media print {
   @page { size: A4; margin: 0; }
+  @page landscape { size: A4 landscape; margin: 0; }
+  .doc-page.doc-landscape { page: landscape; width: auto; }
   body { background: #fff; }
   .no-print { display: none !important; }
   .doc-page { box-shadow: none; margin: 0; width: auto; }

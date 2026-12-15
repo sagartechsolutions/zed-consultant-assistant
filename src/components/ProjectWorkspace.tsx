@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { VoiceInput } from "./VoiceInput";
 import { StylePicker } from "./StylePicker";
-import { docTypesFor, parameterById, parametersFor } from "@/lib/zed/catalogue";
+import { docTypeById, docTypesFor, parameterById, parametersFor } from "@/lib/zed/catalogue";
+import { SECTORS } from "@/lib/zed/sectors";
+import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { Level, Milestone } from "@/lib/zed/types";
 
 export interface ProjectRow {
@@ -12,6 +14,7 @@ export interface ProjectRow {
   profile: Record<string, unknown>; profile_sources: { text: string; source: string; at: string }[];
   understanding: string | null; understanding_confirmed_at: string | null;
   default_style: string; letterhead: boolean; default_length: string; writing_tone: string;
+  nic_division: number | null; doc_prefix: string | null;
 }
 export interface DocRow {
   id: string; doc_type: string; milestone: Milestone; parameter: string | null; title: string;
@@ -98,6 +101,7 @@ function ProfileTab({ project, onConfirmed }: { project: ProjectRow; onConfirmed
   return (
     <div className="grid gap-5 lg:grid-cols-5">
       <section className="card space-y-4 p-5 lg:col-span-3">
+        <SectorPicker project={project} />
         <div>
           <h2 className="text-lg font-semibold">Tell me about the company</h2>
           <p className="text-sm text-gray-500">Products, processes, machines, team, customers, problems. Type, speak (English or Marathi) or upload the company profile. Nothing is compulsory.</p>
@@ -203,14 +207,14 @@ function DocumentsTab({ project, documents, references }: { project: ProjectRow;
                 </div>
                 {!docs.length && <p className="py-4 text-center text-sm text-gray-500">No documents yet in {m.id}.</p>}
                 <div className="space-y-3">
-                  {sorted.map(([folder, list]) => (
+                  {sorted.map(([folder, list]) => [folder, [...list].sort((a, b) => refKey(a.doc_type).localeCompare(refKey(b.doc_type)))] as const).map(([folder, list]) => (
                     <div key={folder}>
                       <p className="mb-1 text-xs font-bold uppercase tracking-wide text-gray-500">📂 {folder}</p>
                       <ul className="divide-y divide-gray-100 rounded-lg ring-1 ring-gray-100">
                         {list.map((d) => (
                           <li key={d.id}>
                             <Link href={`/projects/${project.id}/documents/${d.id}`} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-gray-50">
-                              <span className="text-sm font-medium">{d.title}</span>
+                              <span className="text-sm font-medium"><span className="mr-2 font-mono text-xs text-gray-400">{docTypeById(d.doc_type)?.ref}</span>{d.title}</span>
                               <StatusChip status={d.status} />
                             </Link>
                           </li>
@@ -298,7 +302,7 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
                       <div key={t.id} className="flex flex-wrap items-center gap-2 py-1">
                         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                           <input type="checkbox" className="h-4 w-4" checked={picked.has(t.id)} onChange={() => toggle(t.id)} />
-                          <span>{t.title}</span>
+                          <span><span className="mr-2 font-mono text-xs text-gray-400">{t.ref}</span>{t.title}</span>
                           {have.has(t.id) && <span className="chip bg-gray-100 text-gray-600">exists</span>}
                         </label>
                         {picked.has(t.id) && refOptions.length > 0 && (
@@ -365,5 +369,32 @@ function ArchiveTab({ project, docs }: { project: ProjectRow; docs: DocRow[] }) 
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Sort key so 2.10.1 comes after 2.9.1 and milestone documents come first. */
+function refKey(docType: string) {
+  const ref = docTypeById(docType)?.ref ?? "Z";
+  return ref.split(".").map((x) => (/^\d+$/.test(x) ? x.padStart(3, "0") : x)).join(".");
+}
+
+function SectorPicker({ project }: { project: ProjectRow }) {
+  const router = useRouter();
+  const [saved, setSaved] = useState<string | null>(null);
+  async function save(division: string) {
+    const { error } = await supabaseBrowser().from("projects")
+      .update({ nic_division: division ? Number(division) : null }).eq("id", project.id);
+    setSaved(error ? error.message : "Saved");
+    router.refresh();
+  }
+  return (
+    <div className="rounded-lg bg-gray-50 p-3">
+      <label className="label">Industry sector (NIC division)</label>
+      <select className="input" defaultValue={project.nic_division ?? ""} onChange={(e) => save(e.target.value)}>
+        <option value="">Not set</option>
+        {SECTORS.map((x) => <option key={x.division} value={x.division}>{x.division} – {x.name}</option>)}
+      </select>
+      <p className="mt-1 text-xs text-gray-500">{saved ?? "Adds what assessors in this sector look for, from the official ZED sector guidance."}</p>
+    </div>
   );
 }

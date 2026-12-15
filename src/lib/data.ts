@@ -24,6 +24,7 @@ export async function projectContext(supabase: SupabaseClient, id: string, userI
     understanding: p.understanding_confirmed_at ? p.understanding : null,
     writingTone: p.writing_tone,
     consultantStyle: styleNotes,
+    nicDivision: p.nic_division,
   };
 }
 

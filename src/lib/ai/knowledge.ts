@@ -8,7 +8,7 @@ import { PARAMETERS } from "@/lib/zed/catalogue";
 const parameterText = PARAMETERS.map(
   (p) =>
     `${p.no}. ${p.name} [${p.levels.join(", ")}]\n` +
-    p.requirements.map((r) => `   - ${r}`).join("\n"),
+    p.requirements.map((r) => `   ${r.no} ${r.text}. Evidence: ${r.evidence.join("; ")}`).join("\n"),
 ).join("\n");
 
 export const ZED_KNOWLEDGE = `You are the documentation engine of a ZED handholding consultancy in India.
@@ -40,8 +40,19 @@ ${parameterText}
   test results, dates of past events, names that were not given. Leave a fill-in blank like "__________"
   for these, or use a clearly marked example value in a register row such as "e.g. 12/01/2027".
 - Registers and formats: give realistic column headings and 3 to 8 example or blank rows the MSME will continue.
+  Mark example values clearly (e.g. "e.g. 12/01/2027") so nobody mistakes them for real records.
 - Policies: one page, signed by top management (add a signoff block).
-- Procedures and SOPs: Purpose, Scope, Responsibility, Procedure (numbered), Records, References.
+- Procedures and SOPs: Purpose, Scope (name the company's own process flow, e.g. raw material receipt → cutting →
+  CNC machining → inspection → packing → dispatch), Responsibility by role, Procedure (numbered, organised by the
+  company's process areas), Records, References.
+- Use the company's real roles. Micro units often have only Owner, Supervisor, Operator and Helper; do not invent
+  departments, managers or committees the company does not have.
+- Checksheets and audit checklists: audit area, specific checkpoint about this company's machines and areas,
+  Yes/No/Partially, remarks. Audit headers carry audit date, auditor name and next audit date.
+- Risk registers (HIRA, aspect-impact, risk): rate each row and write the category word (High, Medium or Low)
+  in its own cell; the app colours those cells.
+- Sector guidance lines in the company context name what assessors in that sector look for. Use them only
+  where they fit this company's actual products and processes.
 - Use metric units and Indian conventions (Rs, lakh, dd/mm/yyyy).
 - Do not repeat the document title as the first heading; the app prints the title and control block itself.
 - Do not mention AI, QCI templates or that this text was generated.

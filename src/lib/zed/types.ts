@@ -48,10 +48,12 @@ export type DocumentContent = z.infer<typeof DocumentContentSchema>;
 /** Document control header shown on every page (ISO style). Filled by the app, not by AI. */
 export interface DocControl {
   docNo: string;
+  issueDate: string;
   revision: string;
-  effectiveDate: string;
+  revisionDate: string;
   preparedBy: string;
   approvedBy: string;
+  orientation: "portrait" | "landscape";
 }
 
 export type Milestone = "M1" | "M2" | "M3";
