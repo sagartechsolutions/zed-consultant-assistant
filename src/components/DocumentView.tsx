@@ -16,16 +16,25 @@ export function DocumentView({
   const variant: ChartVariant = chartVariant ?? style.chart;
   const cased = (s: string) => (style.headingCase === "upper" ? s.toUpperCase() : s);
   const sp = SPACING[style.spacing];
+  const footer = `${draft ? "DRAFT  |  " : ""}${control.docNo}  |  Rev ${control.revision}  |  `.replace(/["\\]/g, "");
 
   return (
     <article
       className={`doc-page relative ${control.orientation === "landscape" ? "doc-landscape" : ""}`}
       style={{ fontFamily: style.cssFont, fontSize: `${style.bodySizePt}pt`, lineHeight: sp.line }}
     >
-      {draft && <div className="pointer-events-none absolute right-6 top-1 rotate-6 rounded border-2 border-red-400 px-2 text-xs font-bold tracking-widest text-red-400">DRAFT</div>}
-      <DocHeader style={style} control={control} title={cased(content.title)} companyName={companyName} companyAddress={companyAddress}
-        letterhead={letterhead} letterheadUrl={letterheadUrl} logoUrl={logoUrl} />
-      {content.blocks.map((b, i) => <BlockView key={i} b={b} style={style} variant={variant} cased={cased} />)}
+      {draft && <div className="pointer-events-none absolute right-6 top-2 rotate-6 rounded border-2 border-red-400 px-2 text-xs font-bold tracking-widest text-red-400">DRAFT</div>}
+      {/* Printed: A4 with 2.54 cm margins; the header repeats on every page and the footer numbers the pages. */}
+      <style>{`@page { @bottom-center { content: "${footer}Page " counter(page) " of " counter(pages); font: 8pt ${style.cssFont.replace(/"/g, "'")}; color: #6b7280; } }`}</style>
+      <table className="doc-frame-table" style={{ width: "100%", borderCollapse: "collapse" }}>
+        <thead className="doc-repeat-head"><tr className="doc-frame"><td style={{ padding: 0 }}>
+          <DocHeader style={style} control={control} title={cased(content.title)} companyName={companyName} companyAddress={companyAddress}
+            letterhead={letterhead} letterheadUrl={letterheadUrl} logoUrl={logoUrl} />
+        </td></tr></thead>
+        <tbody><tr className="doc-frame"><td style={{ padding: 0 }}>
+          {content.blocks.map((b, i) => <BlockView key={i} b={b} style={style} variant={variant} cased={cased} />)}
+        </td></tr></tbody>
+      </table>
     </article>
   );
 }
@@ -74,11 +83,11 @@ function DocHeader({ style: s, control, title, companyName, companyAddress, lett
             <div className="pb-2 text-center" style={{ borderBottom: `2px solid ${accent}` }}>
               {logo && <div className="mb-1 flex justify-center">{logo}</div>}
               <div className="text-[15pt] font-bold tracking-wider" style={{ color: head }}>{companyName.toUpperCase()}</div>
-              {companyAddress && <div className="text-[8pt] text-gray-600">{companyAddress}</div>}
+              {companyAddress && <div className="text-[8pt] text-slate-600">{companyAddress}</div>}
             </div>
           )}
           <div className="mt-3 text-center text-[13pt] font-bold" style={{ color: head }}>{title}</div>
-          <div className="mt-1 text-right text-[7.5pt] text-gray-600">{ctl.map(([k, v]) => `${k}: ${v}`).join("   |   ")}</div>
+          <div className="mt-1 text-right text-[7.5pt] text-slate-600">{ctl.map(([k, v]) => `${k}: ${v}`).join("   |   ")}</div>
         </div>
       );
     case "form":
@@ -109,9 +118,9 @@ function DocHeader({ style: s, control, title, companyName, companyAddress, lett
       return (
         <div className="mb-5">
           {bannerImg}
-          {showCompany && <div className="flex items-center gap-2 text-[8.5pt] font-semibold tracking-[0.15em] text-gray-700">{logo}{companyName.toUpperCase()}</div>}
+          {showCompany && <div className="flex items-center gap-2 text-[8.5pt] font-semibold tracking-[0.15em] text-slate-700">{logo}{companyName.toUpperCase()}</div>}
           <div className="mt-1 text-[15pt] font-bold" style={{ color: head }}>{title}</div>
-          <div className="mt-1 border-t border-gray-400 pt-1 text-[7.5pt] text-gray-600">{ctl.map(([k, v]) => `${k}: ${v}`).join("  ·  ")}</div>
+          <div className="mt-1 border-t border-slate-400 pt-1 text-[7.5pt] text-slate-600">{ctl.map(([k, v]) => `${k}: ${v}`).join("  ·  ")}</div>
         </div>
       );
     case "grid":
@@ -217,7 +226,7 @@ function BlockView({ b, style: s, variant, cased }: { b: Block; style: FormatSty
     case "signoff":
       return (
         <div className="mt-12 flex justify-between gap-6">
-          {b.roles.map((r) => <div key={r} className="flex-1 text-center"><div className="mb-1 border-b border-gray-700 pt-10" /><b>{r}</b></div>)}
+          {b.roles.map((r) => <div key={r} className="flex-1 text-center"><div className="mb-1 border-b border-slate-700 pt-10" /><b>{r}</b></div>)}
         </div>
       );
   }

@@ -332,19 +332,37 @@ export async function askAssistant(input: {
   question: string;
   history: { role: "user" | "assistant"; content: string }[];
   project?: ProjectContext;
+  onText?: (delta: string) => void;
+  signal?: AbortSignal;
 }): Promise<{ answer: string; usage: UsageRecord }> {
   const model = MODEL_LIGHT;
-  const msg = await anthropic().beta.messages.create({
+  const history = input.history
+    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-10)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 6000) }));
+  // The conversation must start with the person, so drop a leading answer.
+  while (history.length && history[0].role !== "user") history.shift();
+  const stream = anthropic().beta.messages.stream({
     model,
     max_tokens: 4000,
     output_config: { effort: "low" },
     system: [
       ...system(input.project ? companyContext(input.project) : undefined),
-      { type: "text", text: "Now act as a helpful ZED expert answering the consultant or MSME. Answer in English unless asked in Marathi, then answer in simple Marathi. Be brief and practical. Say when you are not sure." },
+      {
+        type: "text", text: [
+          "You are STS ZED Assistance, the helper inside this app for ZED consultants and MSME staff.",
+          "Answer in English unless the question is in Marathi or Hindi; then answer in that language, simply.",
+          "Be brief and practical: short paragraphs, or a short list with '- ' when there are steps.",
+          "Use **bold** only for key words. No tables, no headings longer than one line.",
+          "Say clearly when you are not sure, and never invent portal rules, dates or numbers.",
+        ].join(" "),
+      },
     ],
-    messages: [...input.history.slice(-10), { role: "user", content: input.question }],
-  });
-  checkStop(msg);
+    messages: [...history, { role: "user", content: input.question.slice(0, 8000) }],
+  }, { signal: input.signal });
+  if (input.onText) stream.on("text", (delta) => input.onText!(delta));
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === "refusal") throw new AiRefusalError("The assistant declined this question. Try rewording it.");
   const answer = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
   return { answer, usage: usageOf("assistant", model, msg.usage) };
 }

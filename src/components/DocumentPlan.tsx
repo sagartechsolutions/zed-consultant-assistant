@@ -21,12 +21,12 @@ const refKey = (ref: string) => ref.split(".").map((x) => (/^\d+$/.test(x) ? x.p
  * Documents for M2 and M3, as a step-by-step plan: one document at a time, in requirement order,
  * with an optional run of several in a row that can be paused or stopped.
  */
-export function DocumentPlan({ project, documents, templates, references, answers, userId, canFinalize, initialPrepare }: {
+export function DocumentPlan({ project, documents, templates, references, answers, userId, canFinalize, initialPrepare, initialMilestone }: {
   project: ProjectRow; documents: DocRow[]; templates: TemplateRow[]; references: RefRow[];
-  answers: Record<number, Record<string, string>>; userId: string; canFinalize: boolean; initialPrepare?: string;
+  answers: Record<number, Record<string, string>>; userId: string; canFinalize: boolean; initialPrepare?: string; initialMilestone?: Milestone;
 }) {
   const router = useRouter();
-  const [milestone, setMilestone] = useState<Milestone>(() => (documents.some((d) => d.milestone === "M3") ? "M3" : "M2"));
+  const [milestone, setMilestone] = useState<Milestone>(() => initialMilestone ?? (documents.some((d) => d.milestone === "M3") ? "M3" : "M2"));
   const [extra, setExtra] = useState<Record<string, string[]>>({});
   const [panel, setPanel] = useState<PlanRow | null>(null);
   const [selecting, setSelecting] = useState(false);
@@ -75,7 +75,7 @@ export function DocumentPlan({ project, documents, templates, references, answer
   // Opened from a document page with ?prepare=<docTypeId>
   const [autoOpened, setAutoOpened] = useState(false);
   if (initialPrepare && !autoOpened) {
-    const r = ready.find((x) => x.dt.id === initialPrepare && !x.doc);
+    const r = initialPrepare === "next" ? nextRow : ready.find((x) => x.dt.id === initialPrepare && !x.doc);
     setAutoOpened(true);
     if (r) setPanel(r);
   }
@@ -134,7 +134,7 @@ export function DocumentPlan({ project, documents, templates, references, answer
           </div>
           {!queue && (
             <div className="flex flex-wrap gap-2">
-              {nextRow && <button className="btn-primary" onClick={() => setPanel(nextRow)}><Icon name="play" className="h-4 w-4" />Next: {short(nextRow)}</button>}
+              {nextRow && <button className="btn-primary max-w-full shrink sm:max-w-[26rem]" onClick={() => setPanel(nextRow)}><Icon name="play" className="h-4 w-4 shrink-0" /><span className="truncate">Next: {short(nextRow)}</span></button>}
               <button className={selecting ? "btn-secondary ring-brand-500" : "btn-secondary"} onClick={() => { setSelecting(!selecting); setPicked(new Set()); }}>
                 {selecting ? "Cancel" : "Prepare several"}
               </button>

@@ -20,7 +20,7 @@ function hasSpeech() {
  * Dictation in English (en-IN) or Marathi (mr-IN), using the browser's own speech engine
  * (free, no tokens). Marathi text is converted to English on the server before saving.
  */
-export function VoiceInput({ onText, projectId, label }: { onText: (english: string) => void; projectId?: string; compact?: boolean; label?: string }) {
+export function VoiceInput({ onText, projectId, label, translate = true }: { onText: (english: string) => void; projectId?: string; compact?: boolean; label?: string; translate?: boolean }) {
   const [lang, setLang] = useState<"en-IN" | "mr-IN">("en-IN");
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
@@ -65,6 +65,7 @@ export function VoiceInput({ onText, projectId, label }: { onText: (english: str
     const text = (finalText.current || interim).trim();
     setInterim("");
     if (!text) return;
+    if (!translate || lang === "en-IN") { onText(text); return; }
     setBusy(true);
     try {
       const res = await fetch("/api/ai/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, projectId }) });

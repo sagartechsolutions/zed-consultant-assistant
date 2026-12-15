@@ -5,7 +5,9 @@ import { requireMe } from "@/lib/supabase/server";
 
 export default async function ProjectPage({ params, searchParams }: PageProps<"/projects/[id]">) {
   const { id } = await params;
-  const tab = (await searchParams).tab;
+  const sp = await searchParams;
+  const tab = sp.tab;
+  const str = (v: unknown) => (typeof v === "string" ? v : undefined);
   const { supabase, me } = await requireMe();
   const [{ data: project }, { data: documents }, { data: references }, { data: usage }, { data: templates }, { data: answers }, { data: members }] = await Promise.all([
     supabase.from("projects").select("*").eq("id", id).single(),
@@ -25,7 +27,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
     <>
       <AppHeader crumbs={[{ label: project.msme_name }]} />
       <ProjectWorkspace
-        initialTab={typeof tab === "string" ? tab : undefined}
+        initialTab={str(tab)}
+        initialPrepare={str(sp.prepare)}
+        initialMilestone={sp.m === "M2" || sp.m === "M3" ? sp.m : undefined}
         me={{ id: me.id, role: me.role }}
         project={project}
         documents={documents ?? []}

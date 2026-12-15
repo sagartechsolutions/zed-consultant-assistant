@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-dvh">
       <Sidebar me={me} />
-      <div className="flex min-w-0 flex-1 flex-col pb-20 lg:pb-0">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col pb-36 lg:pb-20">{children}</div>
       <AssistantChat />
       <PasswordGate need={me.must_change_password} />
       <RefreshOnFocus />

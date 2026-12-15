@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
         for (const u of data.users) seen[u.id] = u.last_sign_in_at ?? null;
         if (data.users.length < 200) break;
       }
-      return json({ lastSignIn: seen });
+      return json({ lastSignIn: seen, mail: Boolean(RESEND && MAIL_FROM) });
     }
 
     if (action === "create") {

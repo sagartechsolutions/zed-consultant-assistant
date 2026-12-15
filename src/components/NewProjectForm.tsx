@@ -61,7 +61,7 @@ export function NewProjectForm() {
     <>
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
         <h1 className="mb-1 text-2xl font-bold">New MSME project</h1>
-        <p className="mb-5 text-sm text-gray-500">Only the MSME name is required. Everything else can be added later.</p>
+        <p className="mb-5 text-sm text-slate-500">Only the MSME name is required. Everything else can be added later.</p>
         <AeZedImport onPick={onImport} />
         {imported && (
           <p className="mb-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">
@@ -90,7 +90,7 @@ export function NewProjectForm() {
               <option value="">Select the sector</option>
               {SECTORS.map((s) => <option key={s.division} value={s.division}>{s.division} – {s.name}</option>)}
             </select>
-            <p className="mt-1 text-xs text-gray-500">Used to add what assessors in this sector look for, from the official ZED sector guidance.</p>
+            <p className="mt-1 text-xs text-slate-500">Used to add what assessors in this sector look for, from the official ZED sector guidance.</p>
           </div>
           <div>
             <label className="label">Document number prefix</label>

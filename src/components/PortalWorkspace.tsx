@@ -70,7 +70,7 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
   if (!project.understanding_confirmed_at) {
     return (
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
-        <div className="card p-6 text-center text-gray-600">
+        <div className="card p-6 text-center text-slate-600">
           Confirm the company understanding on the <Link className="font-semibold text-brand-700" href={`/projects/${project.id}`}>Company profile</Link> tab first.
         </div>
       </main>
@@ -82,14 +82,14 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">{TITLES[milestone]}</h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-slate-500">
             {project.msme_name} · <span className="capitalize">{project.target_level}</span> · {written} of {total} requirements written
           </p>
         </div>
-        <div className="flex gap-1 rounded-lg bg-gray-100 p-1 text-sm">
+        <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
           {(["M1", "M2", "M3"] as Milestone[]).map((m) => (
             <Link key={m} href={`/projects/${project.id}/portal/${m.toLowerCase()}`}
-              className={`rounded-md px-3 py-1.5 font-semibold ${m === milestone ? "bg-white shadow-sm" : "text-gray-500"}`}>{m}</Link>
+              className={`rounded-md px-3 py-1.5 font-semibold ${m === milestone ? "bg-white shadow-sm" : "text-slate-500"}`}>{m}</Link>
           ))}
         </div>
       </div>
@@ -97,7 +97,7 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
       <section className="card space-y-3 p-4">
         <div>
           <h2 className="font-semibold">{milestone === "M1" ? "Overall observations for M1 (optional)" : `Overall progress notes for ${milestone} (optional)`}</h2>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-slate-500">
             {milestone === "M1"
               ? "M1 has no documents: it is the baseline report typed into the portal. Give your observations here for the whole unit, or parameter-wise inside each parameter below (or both). I turn them into correct, polished portal comments. Type or speak in English or Marathi."
               : "What has been done since the last visit: documents put in use, records started, displays, training given, what is still pending. You can also add notes parameter-wise below."}
@@ -112,14 +112,14 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
           </button>
         </div>
         {progress && (
-          <div className="rounded-lg bg-gray-50 p-3 text-sm">
+          <div className="rounded-lg bg-slate-50 p-3 text-sm">
             {progress.done < progress.total ? (
               <p className="font-medium">Writing {progress.current}… ({progress.done + 1} of {progress.total})</p>
             ) : <p className="font-medium">Done.</p>}
-            <div className="mt-2 h-1.5 overflow-hidden rounded bg-gray-200">
+            <div className="mt-2 h-1.5 overflow-hidden rounded bg-slate-200">
               <div className="h-full bg-brand-600 transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
             </div>
-            {progress.log.length > 0 && <ul className="mt-2 space-y-0.5 text-gray-600">{progress.log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+            {progress.log.length > 0 && <ul className="mt-2 space-y-0.5 text-slate-600">{progress.log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
           </div>
         )}
       </section>
@@ -133,10 +133,10 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
           <section key={g.parameter.no} className="card overflow-hidden">
             <button className="flex w-full items-center justify-between gap-3 p-4 text-left" onClick={() => setOpen(isOpen ? null : g.parameter.no)}>
               <span className="font-semibold">{g.parameter.no}. {g.parameter.name}</span>
-              <span className="whitespace-nowrap text-sm text-gray-500">{done}/{g.requirements.length} {isOpen ? "▴" : "▾"}</span>
+              <span className="whitespace-nowrap text-sm text-slate-500">{done}/{g.requirements.length} {isOpen ? "▴" : "▾"}</span>
             </button>
             {isOpen && (
-              <div className="space-y-4 border-t border-gray-100 p-4">
+              <div className="space-y-4 border-t border-slate-100 p-4">
                 <ParamInputs projectId={project.id} milestone={milestone} parameterNo={g.parameter.no}
                   initial={byRef.get(`obs-${g.parameter.no}`)?.fields as ObsFields | undefined} />
                 <div className="flex justify-end">
@@ -164,7 +164,7 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
         </div>
         {byRef.get("meetings")
           ? MEETING_FIELDS[milestone].map((f) => <FieldRow key={f.key} field={f} entry={byRef.get("meetings")!} projectId={project.id} />)
-          : <p className="text-sm text-gray-500">Not written yet.</p>}
+          : <p className="text-sm text-slate-500">Not written yet.</p>}
       </section>
     </main>
   );
@@ -173,13 +173,13 @@ export function PortalWorkspace({ project, milestone, entries, kpi, kpiBaseline 
 function RequirementCard({ no, text, entry, fields, projectId }: { no: string; text: string; entry?: PortalEntry; fields: PortalField[]; projectId: string }) {
   const sections = [...new Set(fields.map((f) => f.section))];
   return (
-    <div className="rounded-lg ring-1 ring-gray-200">
-      <p className="rounded-t-lg bg-gray-50 px-3 py-2 text-sm font-semibold"><span className="mr-2 text-brand-700">{no}</span>{text}</p>
-      {!entry ? <p className="px-3 py-3 text-sm text-gray-500">Not written yet.</p> : (
+    <div className="rounded-lg ring-1 ring-slate-200">
+      <p className="rounded-t-lg bg-slate-50 px-3 py-2 text-sm font-semibold"><span className="mr-2 text-brand-700">{no}</span>{text}</p>
+      {!entry ? <p className="px-3 py-3 text-sm text-slate-500">Not written yet.</p> : (
         <div className="space-y-3 p-3">
           {sections.map((s) => (
             <div key={s}>
-              {sections.length > 1 && <p className="mb-1 text-xs font-bold uppercase tracking-wide text-gray-500">{s}</p>}
+              {sections.length > 1 && <p className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">{s}</p>}
               <div className="space-y-2">{fields.filter((f) => f.section === s).map((f) => <FieldRow key={f.key} field={f} entry={entry} projectId={projectId} />)}</div>
             </div>
           ))}
@@ -219,7 +219,7 @@ function FieldRow({ field, entry, projectId }: { field: PortalField; entry: Port
 
   return (
     <div className="grid gap-1 sm:grid-cols-[11rem_1fr_auto] sm:items-start sm:gap-3">
-      <label className="pt-1 text-xs font-semibold text-gray-600">{field.label}</label>
+      <label className="pt-1 text-xs font-semibold text-slate-600">{field.label}</label>
       {field.kind === "choice" ? (
         <select className="input py-1.5" value={value} onChange={(e) => { setValue(e.target.value); save(e.target.value); }}>
           {field.options!.map((o) => <option key={o}>{o}</option>)}
@@ -236,7 +236,7 @@ function FieldRow({ field, entry, projectId }: { field: PortalField; entry: Port
         <button onClick={polish} disabled={polishing || !value.trim()} title="Correct grammar and make it clear and professional, keeping your meaning"
           className="btn bg-white px-3 py-1.5 text-xs text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">{polishing ? "…" : "✨ Polish"}</button>
       )}
-      <button onClick={copy} className={`btn px-3 py-1.5 text-xs ring-1 ${copied ? "bg-green-50 text-green-700 ring-green-300" : "bg-white text-gray-700 ring-gray-300 hover:bg-gray-50"}`}>
+      <button onClick={copy} className={`btn px-3 py-1.5 text-xs ring-1 ${copied ? "bg-green-50 text-green-700 ring-green-300" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
         {copied ? "✓ Copied" : "Copy"}
       </button>
       </div>

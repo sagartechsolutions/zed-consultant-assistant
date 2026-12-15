@@ -45,33 +45,33 @@ export function KpiForm({ projectId, milestone, initial, baseline }: {
       <button className="flex w-full items-center justify-between gap-3 p-4 text-left" onClick={() => setOpen(!open)}>
         <span>
           <span className="font-semibold">Basic Information: KPI numbers</span>
-          <span className="block text-sm text-gray-500">Safety, delivery, energy, environment, HR, quality, resources, financials{milestone !== "M1" ? " (M1 baseline shown for comparison)" : ""}</span>
+          <span className="block text-sm text-slate-500">Safety, delivery, energy, environment, HR, quality, resources, financials{milestone !== "M1" ? " (M1 baseline shown for comparison)" : ""}</span>
         </span>
-        <span className="whitespace-nowrap text-sm text-gray-500">{filled} filled {open ? "▴" : "▾"}</span>
+        <span className="whitespace-nowrap text-sm text-slate-500">{filled} filled {open ? "▴" : "▾"}</span>
       </button>
       {open && (
-        <div className="space-y-5 border-t border-gray-100 p-4">
+        <div className="space-y-5 border-t border-slate-100 p-4">
           {KPI_GROUPS.map((g) => (
             <div key={g.title}>
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">{g.title}</h3>
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">{g.title}</h3>
               <div className="grid gap-2 md:grid-cols-2">
                 {g.fields.map((f) => {
                   const shown = f.computed ? (computed[f.key] ?? "") : String(values[f.key] ?? "");
                   const b = base?.[f.key];
                   return (
-                    <div key={f.key} className="flex items-center gap-2 rounded-lg ring-1 ring-gray-200 px-3 py-2">
+                    <div key={f.key} className="flex items-center gap-2 rounded-lg ring-1 ring-slate-200 px-3 py-2">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium leading-tight">{f.label}</p>
-                        <p className="text-xs text-gray-500">{f.unit}{b !== undefined ? ` · M1: ${b}` : ""}{f.computed ? " · calculated" : ""}</p>
+                        <p className="text-xs text-slate-500">{f.unit}{b !== undefined ? ` · M1: ${b}` : ""}{f.computed ? " · calculated" : ""}</p>
                       </div>
                       <input
-                        className={`input w-28 py-1.5 text-right ${f.computed ? "bg-gray-50" : ""}`}
+                        className={`input w-28 py-1.5 text-right ${f.computed ? "bg-slate-50" : ""}`}
                         inputMode="decimal" value={shown} readOnly={!!f.computed}
                         onChange={(e) => set(f.key, e.target.value)}
                         onBlur={() => !f.computed && persist(values)}
                       />
                       <button disabled={shown === ""} onClick={() => copy(f.key, String(shown))}
-                        className={`btn px-2.5 py-1.5 text-xs ring-1 ${copied === f.key ? "bg-green-50 text-green-700 ring-green-300" : "bg-white text-gray-700 ring-gray-300 hover:bg-gray-50"}`}>
+                        className={`btn px-2.5 py-1.5 text-xs ring-1 ${copied === f.key ? "bg-green-50 text-green-700 ring-green-300" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
                         {copied === f.key ? "✓" : "Copy"}
                       </button>
                     </div>
@@ -80,7 +80,7 @@ export function KpiForm({ projectId, milestone, initial, baseline }: {
               </div>
             </div>
           ))}
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-slate-500">
             {saved === "saving" ? "Saving…" : saved === "error" ? "Could not save. Check your connection and try again." : saved === "saved" ? "Saved." : "Numbers save when you leave a box."}
             {" "}These numbers also guide the M2/M3 progress remarks.
           </p>

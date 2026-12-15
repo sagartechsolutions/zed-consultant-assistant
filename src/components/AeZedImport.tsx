@@ -85,7 +85,7 @@ export function AeZedImport({ onPick }: { onPick: (r: AeZedImportResult) => void
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="font-semibold">Import from AE ZED</p>
-          <p className="text-sm text-gray-600">Fill this form from an MSME already in zed.sagartechsolutions.in.</p>
+          <p className="text-sm text-slate-600">Fill this form from an MSME already in zed.sagartechsolutions.in.</p>
         </div>
         <button type="button" className="btn-secondary" disabled={!sb} onClick={() => setOpen(!open)}>{open ? "Close" : "Import"}</button>
       </div>
@@ -94,7 +94,7 @@ export function AeZedImport({ onPick }: { onPick: (r: AeZedImportResult) => void
         <div className="mt-4 space-y-3">
           {signedIn === false && (
             <div className="space-y-2">
-              <p className="text-sm text-gray-600">Sign in with your AE ZED login. You will see only the MSMEs AE ZED allows you to see.</p>
+              <p className="text-sm text-slate-600">Sign in with your AE ZED login. You will see only the MSMEs AE ZED allows you to see.</p>
               <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <input className="input" type="email" placeholder="AE ZED email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 <input className="input" type="password" placeholder="AE ZED password" value={password} onChange={(e) => setPassword(e.target.value)}
@@ -109,16 +109,16 @@ export function AeZedImport({ onPick }: { onPick: (r: AeZedImportResult) => void
                 <input className="input flex-1" placeholder="Search by MSME name or ZED ID" value={q} onChange={(e) => setQ(e.target.value)} />
                 <button type="button" className="btn-secondary" onClick={async () => { await sb.auth.signOut(); setSignedIn(false); setRows([]); }}>Sign out</button>
               </div>
-              <ul className="max-h-72 divide-y divide-gray-100 overflow-y-auto rounded-lg bg-white ring-1 ring-gray-200">
+              <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-lg bg-white ring-1 ring-slate-200">
                 {rows.map((m) => (
                   <li key={m.id}>
                     <button type="button" disabled={busy} onClick={() => pick(m)} className="w-full px-3 py-2 text-left hover:bg-brand-50">
                       <p className="font-medium">{m.msme_name}{m.unit_name && m.unit_name !== m.msme_name ? ` · ${m.unit_name}` : ""}</p>
-                      <p className="text-xs text-gray-500">{[m.zed_id, m.city ?? m.district, m.zed_level, m.project_status].filter(Boolean).join(" · ")}</p>
+                      <p className="text-xs text-slate-500">{[m.zed_id, m.city ?? m.district, m.zed_level, m.project_status].filter(Boolean).join(" · ")}</p>
                     </button>
                   </li>
                 ))}
-                {!rows.length && <li className="px-3 py-3 text-sm text-gray-500">No MSMEs found.</li>}
+                {!rows.length && <li className="px-3 py-3 text-sm text-slate-500">No MSMEs found.</li>}
               </ul>
             </>
           )}

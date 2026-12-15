@@ -42,10 +42,10 @@ const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: "archive", label: "Archive", icon: "archive" },
 ];
 
-export function ProjectWorkspace({ project, documents, references, templates, answers, team, tokens, me, initialTab }: {
+export function ProjectWorkspace({ project, documents, references, templates, answers, team, tokens, me, initialTab, initialPrepare, initialMilestone }: {
   project: ProjectRow; documents: DocRow[]; references: RefRow[]; templates: TemplateRow[];
   answers: Record<number, Record<string, string>>; team: TeamRow[]; tokens: number;
-  me: { id: string; role: "consultant" | "admin" | "msme" }; initialTab?: string;
+  me: { id: string; role: "consultant" | "admin" | "msme" }; initialTab?: string; initialPrepare?: string; initialMilestone?: Milestone;
 }) {
   const [tab, setTab] = useState(() => TABS.some((t) => t.id === initialTab) ? initialTab! : project.understanding_confirmed_at ? "documents" : "profile");
   const archived = documents.filter((d) => d.status === "archived");
@@ -87,7 +87,7 @@ export function ProjectWorkspace({ project, documents, references, templates, an
       {tab === "profile" && <ProfileTab project={project} onConfirmed={() => go("documents")} />}
       {tab === "m1" && <M1Card project={project} />}
       {tab === "documents" && (project.understanding_confirmed_at
-        ? <DocumentPlan project={project} documents={documents} templates={templates} references={references} answers={answers} userId={me.id} canFinalize={staff} />
+        ? <DocumentPlan project={project} documents={documents} templates={templates} references={references} answers={answers} userId={me.id} canFinalize={staff} initialPrepare={initialPrepare} initialMilestone={initialMilestone} />
         : <NeedsProfile go={go} />)}
       {tab === "questionnaire" && <QuestionnaireTab project={project} answers={answers} />}
       {tab === "people" && <PeopleTab projectId={project.id} />}
@@ -197,7 +197,7 @@ function ProfileTab({ project, onConfirmed }: { project: ProjectRow; onConfirmed
         <SectorPicker project={project} />
         <div>
           <h2 className="text-lg font-semibold">Tell me about the company</h2>
-          <p className="text-sm text-gray-500">Products, processes, machines, team, customers, problems. Type, speak (English or Marathi) or upload the company profile. Nothing is compulsory.</p>
+          <p className="text-sm text-slate-500">Products, processes, machines, team, customers, problems. Type, speak (English or Marathi) or upload the company profile. Nothing is compulsory.</p>
         </div>
         <textarea className="input min-h-36 [field-sizing:content]" value={notes} onChange={(e) => setNotes(e.target.value)}
           placeholder="e.g. They make MS fabricated structures and machined shafts for sugar factories. 35 people, 2 shifts. CNC lathes, VMC, welding machines, 2 EOT cranes…" />
@@ -215,9 +215,9 @@ function ProfileTab({ project, onConfirmed }: { project: ProjectRow; onConfirmed
 
         {project.profile_sources?.length > 0 && (
           <details className="text-sm">
-            <summary className="cursor-pointer text-gray-500">Notes given so far ({project.profile_sources.length})</summary>
+            <summary className="cursor-pointer text-slate-500">Notes given so far ({project.profile_sources.length})</summary>
             <ul className="mt-2 space-y-2">{project.profile_sources.map((s, i) => (
-              <li key={i} className="rounded-lg bg-gray-50 p-2"><span className="chip mr-2 bg-gray-200 text-gray-700">{s.source}</span>{s.text}</li>
+              <li key={i} className="rounded-lg bg-slate-50 p-2"><span className="chip mr-2 bg-slate-200 text-slate-700">{s.source}</span>{s.text}</li>
             ))}</ul>
           </details>
         )}
@@ -236,21 +236,21 @@ function ProfileTab({ project, onConfirmed }: { project: ProjectRow; onConfirmed
             {questions.length > 0 && (
               <div className="rounded-lg bg-brand-50 p-3 text-sm">
                 <p className="mb-1 font-semibold text-brand-700">Answering these will improve the documents:</p>
-                <ul className="list-disc pl-5 text-gray-700">{questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
+                <ul className="list-disc pl-5 text-slate-700">{questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
               </div>
             )}
             <button className="btn-primary w-full" onClick={confirm} disabled={!!busy}>Correct, use this understanding</button>
           </>
         ) : (
-          <p className="text-sm text-gray-500">After you share details, I will summarise the company and what you need here, for you to correct and confirm. Documents are prepared only after you confirm.</p>
+          <p className="text-sm text-slate-500">After you share details, I will summarise the company and what you need here, for you to correct and confirm. Documents are prepared only after you confirm.</p>
         )}
         {profileEntries.length > 0 && (
           <details className="text-sm">
-            <summary className="cursor-pointer text-gray-500">Profile details captured</summary>
+            <summary className="cursor-pointer text-slate-500">Profile details captured</summary>
             <dl className="mt-2 space-y-1.5">
               {profileEntries.map(([k, v]) => (
-                <div key={k}><dt className="font-medium capitalize text-gray-700">{k.replace(/([A-Z])/g, " $1")}</dt>
-                  <dd className="text-gray-600">{Array.isArray(v) ? v.map((x) => (typeof x === "object" ? Object.values(x as object).join(" – ") : String(x))).join(", ") : String(v)}</dd></div>
+                <div key={k}><dt className="font-medium capitalize text-slate-700">{k.replace(/([A-Z])/g, " $1")}</dt>
+                  <dd className="text-slate-600">{Array.isArray(v) ? v.map((x) => (typeof x === "object" ? Object.values(x as object).join(" – ") : String(x))).join(", ") : String(v)}</dd></div>
               ))}
             </dl>
           </details>
@@ -294,13 +294,13 @@ function SectorPicker({ project }: { project: ProjectRow }) {
     router.refresh();
   }
   return (
-    <div className="rounded-lg bg-gray-50 p-3">
+    <div className="rounded-lg bg-slate-50 p-3">
       <label className="label">Industry sector (NIC division)</label>
       <select className="input" defaultValue={project.nic_division ?? ""} onChange={(e) => save(e.target.value)}>
         <option value="">Not set</option>
         {SECTORS.map((x) => <option key={x.division} value={x.division}>{x.division} – {x.name}</option>)}
       </select>
-      <p className="mt-1 text-xs text-gray-500">{saved ?? "Adds what assessors in this sector look for, from the official ZED sector guidance."}</p>
+      <p className="mt-1 text-xs text-slate-500">{saved ?? "Adds what assessors in this sector look for, from the official ZED sector guidance."}</p>
     </div>
   );
 }

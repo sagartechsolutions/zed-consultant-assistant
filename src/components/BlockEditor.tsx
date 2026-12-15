@@ -24,10 +24,10 @@ export function BlockEditor({ content, onChange, onSave, onCancel }: {
       {content.blocks.map((b, i) => (
         <div key={i} className="card p-3">
           <div className="mb-2 flex items-center justify-between">
-            <span className="chip bg-gray-100 capitalize text-gray-600">{b.type === "orgchart" ? "Organisation chart" : b.type}</span>
+            <span className="chip bg-slate-100 capitalize text-slate-600">{b.type === "orgchart" ? "Organisation chart" : b.type}</span>
             <div className="flex gap-1 text-sm">
-              <button className="rounded px-2 py-1 hover:bg-gray-100" onClick={() => move(i, -1)} aria-label="Move up">↑</button>
-              <button className="rounded px-2 py-1 hover:bg-gray-100" onClick={() => move(i, 1)} aria-label="Move down">↓</button>
+              <button className="rounded px-2 py-1 hover:bg-slate-100" onClick={() => move(i, -1)} aria-label="Move up">↑</button>
+              <button className="rounded px-2 py-1 hover:bg-slate-100" onClick={() => move(i, 1)} aria-label="Move down">↓</button>
               <AddMenu onAdd={(nb) => insert(i, nb)} />
               <button className="rounded px-2 py-1 text-red-600 hover:bg-red-50" onClick={() => remove(i)} aria-label="Remove">✕</button>
             </div>
@@ -36,7 +36,7 @@ export function BlockEditor({ content, onChange, onSave, onCancel }: {
         </div>
       ))}
       {!content.blocks.length && <AddMenu onAdd={(nb) => insert(-1, nb)} />}
-      <div className="no-print sticky bottom-3 flex justify-end gap-2 rounded-xl bg-white/90 p-2 shadow ring-1 ring-gray-200 backdrop-blur">
+      <div className="no-print sticky bottom-3 flex justify-end gap-2 rounded-xl bg-white/90 p-2 shadow ring-1 ring-slate-200 backdrop-blur">
         <button className="btn-secondary" onClick={onCancel}>Cancel</button>
         <button className="btn-primary" onClick={onSave}>Save changes</button>
       </div>
@@ -46,7 +46,7 @@ export function BlockEditor({ content, onChange, onSave, onCancel }: {
 
 function AddMenu({ onAdd }: { onAdd: (b: Block) => void }) {
   return (
-    <select className="rounded border border-gray-200 px-1 text-sm" value="" onChange={(e) => {
+    <select className="rounded border border-slate-200 px-1 text-sm" value="" onChange={(e) => {
       const t = e.target.value;
       if (t === "heading") onAdd({ type: "heading", level: 2, text: "New heading" });
       if (t === "paragraph") onAdd({ type: "paragraph", text: "" });
@@ -74,7 +74,7 @@ function BlockFields({ b, onChange }: { b: Block; onChange: (b: Block) => void }
       return (
         <>
           <textarea className="input min-h-24" value={b.items.join("\n")} onChange={(e) => onChange({ ...b, items: lines(e.target.value) })} />
-          <p className="mt-1 text-xs text-gray-500">One point per line.</p>
+          <p className="mt-1 text-xs text-slate-500">One point per line.</p>
         </>
       );
     case "signoff":
@@ -118,8 +118,8 @@ function BlockFields({ b, onChange }: { b: Block; onChange: (b: Block) => void }
             <table className="w-full border-collapse text-sm">
               <thead><tr>
                 {b.columns.map((c, j) => (
-                  <th key={j} className="border border-gray-200 p-0">
-                    <input className="w-full min-w-28 bg-gray-50 p-1.5 font-semibold outline-none" value={c} onChange={(e) => onChange({ ...b, columns: b.columns.map((x, k) => (k === j ? e.target.value : x)) })} />
+                  <th key={j} className="border border-slate-200 p-0">
+                    <input className="w-full min-w-28 bg-slate-50 p-1.5 font-semibold outline-none" value={c} onChange={(e) => onChange({ ...b, columns: b.columns.map((x, k) => (k === j ? e.target.value : x)) })} />
                   </th>
                 ))}
                 <th className="w-8" />
@@ -128,7 +128,7 @@ function BlockFields({ b, onChange }: { b: Block; onChange: (b: Block) => void }
                 {b.rows.map((r, i) => (
                   <tr key={i}>
                     {b.columns.map((_, j) => (
-                      <td key={j} className="border border-gray-200 p-0">
+                      <td key={j} className="border border-slate-200 p-0">
                         <textarea rows={1} className="w-full min-w-28 resize-y p-1.5 outline-none" value={r[j] ?? ""}
                           onChange={(e) => onChange({ ...b, rows: b.rows.map((row, k) => (k === i ? b.columns.map((__, m) => (m === j ? e.target.value : row[m] ?? "")) : row)) })} />
                       </td>

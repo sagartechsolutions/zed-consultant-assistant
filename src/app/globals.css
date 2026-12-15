@@ -66,7 +66,8 @@ textarea { overflow-wrap: anywhere; }
   .doc-page { box-shadow: none; margin: 0; width: auto !important; min-height: 0 !important; padding: 0 !important; border-radius: 0; }
   .doc-page.doc-landscape { page: landscape; }
   .doc-page table { page-break-inside: auto; }
-  .doc-page tr, .doc-page img, .doc-page svg { page-break-inside: avoid; break-inside: avoid; }
+  .doc-page tr:not(.doc-frame), .doc-page img, .doc-page svg { page-break-inside: avoid; break-inside: avoid; }
+  .doc-page tr.doc-frame, .doc-page tr.doc-frame > td { break-inside: auto; page-break-inside: auto; }
   .doc-page h1, .doc-page h2, .doc-page h3 { break-after: avoid; }
   .doc-repeat-head { display: table-header-group; }
 }

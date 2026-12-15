@@ -24,7 +24,9 @@ export interface DocxOptions {
   draft: boolean;
 }
 
-export const CONTENT_WIDTH_PX = { portrait: 620, landscape: 900 }; // usable width at 2 cm margins
+/** A4 with Word's "Normal" margins (2.54 cm = 1440 twips each side). 1 px = 15 twips at 96 dpi. */
+export const A4 = { width: 11906, height: 16838, margin: 1440, header: 708, footer: 708 };
+export const CONTENT_WIDTH_PX = { portrait: Math.floor((A4.width - 2 * A4.margin) / 15), landscape: Math.floor((A4.height - 2 * A4.margin) / 15) };
 
 const cased = (s: string, style: FormatStyle) => (style.headingCase === "upper" ? s.toUpperCase() : s);
 
@@ -262,8 +264,10 @@ export async function buildDocx(o: DocxOptions): Promise<Buffer> {
     sections: [{
       properties: {
         page: {
-          size: landscape ? { orientation: PageOrientation.LANDSCAPE } : undefined,
-          margin: { top: 2100, bottom: 1100, left: 1000, right: 1000, header: 450 },
+          // Always A4. Normal margins; Word moves the body down by itself when the header is taller.
+          // (the library swaps width and height itself for landscape)
+          size: { width: A4.width, height: A4.height, orientation: landscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT },
+          margin: { top: A4.margin, bottom: A4.margin, left: A4.margin, right: A4.margin, header: A4.header, footer: A4.footer },
         },
       },
       headers: { default: header(o) },

@@ -22,15 +22,15 @@ const SAMPLE_CONTROL: DocControl = { docNo: "PP/02/SOP/2.1.2", issueDate: "15-12
 export function StyleSwatch({ s, active, onClick }: { s: FormatStyle; active: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}
-      className={`card overflow-hidden text-left transition ${active ? "ring-2 ring-brand-600" : "hover:ring-gray-400"}`}>
-      <div className="relative h-44 overflow-hidden bg-gray-100">
+      className={`card overflow-hidden text-left transition ${active ? "ring-2 ring-brand-600" : "hover:ring-slate-400"}`}>
+      <div className="relative h-44 overflow-hidden bg-slate-100">
         <div className="pointer-events-none absolute left-1/2 top-2 w-[210mm] origin-top -translate-x-1/2 scale-[0.27] [&_.doc-page]:!m-0 [&_.doc-page]:!shadow-none">
           <DocumentView content={SAMPLE} style={s} control={SAMPLE_CONTROL} companyName="Prantai Packwell" companyAddress="MIDC Sinnar, Nashik" letterhead draft={false} />
         </div>
       </div>
-      <div className="border-t border-gray-100 p-2.5">
+      <div className="border-t border-slate-100 p-2.5">
         <p className="text-sm font-semibold">{s.name}</p>
-        <p className="text-xs text-gray-500">{s.description}</p>
+        <p className="text-xs text-slate-500">{s.description}</p>
       </div>
     </button>
   );
@@ -60,19 +60,19 @@ export function StylePicker({ project }: { project: { id: string; default_style:
     <div className="space-y-5">
       <section>
         <h2 className="mb-1 text-lg font-semibold">Default design for this MSME</h2>
-        <p className="mb-3 text-sm text-gray-500">Each design changes the whole page: header layout, headings, tables, lists, spacing, font and colour. Every document uses it unless you change it on the document itself.</p>
+        <p className="mb-3 text-sm text-slate-500">Each design changes the whole page: header layout, headings, tables, lists, spacing, font and colour. Every document uses it unless you change it on the document itself.</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {STYLES.map((s) => <StyleSwatch key={s.id} s={s} active={style === s.id} onClick={() => setStyle(s.id)} />)}
         </div>
       </section>
       <section className="card space-y-2 p-5">
         <h2 className="text-lg font-semibold">How content is written</h2>
-        <p className="text-sm text-gray-500">Tables are never compulsory. This applies to documents written from now on; you can also choose it each time you prepare documents.</p>
+        <p className="text-sm text-slate-500">Tables are never compulsory. This applies to documents written from now on; you can also choose it each time you prepare documents.</p>
         <div className="grid gap-2 sm:grid-cols-3">
           {PRESENTATIONS.map((p) => (
-            <label key={p.id} className={`cursor-pointer rounded-xl p-3 ring-1 ${presentation === p.id ? "bg-brand-50 ring-brand-600" : "ring-gray-200 hover:ring-gray-400"}`}>
+            <label key={p.id} className={`cursor-pointer rounded-xl p-3 ring-1 ${presentation === p.id ? "bg-brand-50 ring-brand-600" : "ring-slate-200 hover:ring-slate-400"}`}>
               <input type="radio" className="sr-only" checked={presentation === p.id} onChange={() => setPresentation(p.id)} />
-              <p className="font-semibold">{p.name}</p><p className="text-xs text-gray-500">{p.hint}</p>
+              <p className="font-semibold">{p.name}</p><p className="text-xs text-slate-500">{p.hint}</p>
             </label>
           ))}
         </div>
@@ -99,7 +99,7 @@ export function StylePicker({ project }: { project: { id: string; default_style:
         </div>
       </section>
       <div className="flex items-center justify-end gap-3">
-        {msg && <span className="text-sm text-gray-600">{msg}</span>}
+        {msg && <span className="text-sm text-slate-600">{msg}</span>}
         <button className="btn-primary" onClick={save}>Apply to whole project</button>
       </div>
     </div>

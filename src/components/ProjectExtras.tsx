@@ -13,7 +13,7 @@ export function BrandingPanel({ project }: { project: { id: string; letterhead_p
     <section className="card mt-5 space-y-4 p-5">
       <div>
         <h2 className="text-lg font-semibold">Letterhead and logo</h2>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-slate-500">
           Upload the MSME&apos;s letterhead banner (wide image across the top of the page) or only its logo. They appear on screen,
           in print and in Word exports when &quot;letterhead&quot; is on. PNG or JPG, up to 1 MB.
         </p>
@@ -65,14 +65,14 @@ function ImageSlot({ projectId, kind, path, label, hint }: { projectId: string; 
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 p-3">
+    <div className="rounded-xl border border-slate-200 p-3">
       <p className="font-medium">{label}</p>
-      <p className="mb-2 text-xs text-gray-500">{hint}</p>
-      <div className="mb-3 flex h-24 items-center justify-center rounded-lg bg-gray-50">
+      <p className="mb-2 text-xs text-slate-500">{hint}</p>
+      <div className="mb-3 flex h-24 items-center justify-center rounded-lg bg-slate-50">
         {path && url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt={label} className="max-h-20 max-w-full object-contain" />
-        ) : <span className="text-sm text-gray-400">None</span>}
+        ) : <span className="text-sm text-slate-400">None</span>}
       </div>
       <div className="flex flex-wrap gap-2">
         <label className={`btn-secondary cursor-pointer ${busy ? "opacity-50" : ""}`}>
