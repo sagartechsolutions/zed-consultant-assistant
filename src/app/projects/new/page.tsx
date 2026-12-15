@@ -1,0 +1,77 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AppHeader } from "@/components/AppHeader";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+
+export default function NewProject() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true); setErr(null);
+    const f = new FormData(e.currentTarget);
+    const sb = supabaseBrowser();
+    const { data: u } = await sb.auth.getUser();
+    const { data, error } = await sb.from("projects").insert({
+      owner_id: u.user?.id,
+      msme_name: String(f.get("msme_name")).trim(),
+      udyam_number: f.get("udyam_number") || null,
+      zed_id: f.get("zed_id") || null,
+      enterprise_size: f.get("enterprise_size") || null,
+      target_level: f.get("target_level"),
+      address: f.get("address") || null,
+      contact_person: f.get("contact_person") || null,
+      contact_phone: f.get("contact_phone") || null,
+      contact_email: f.get("contact_email") || null,
+    }).select("id").single();
+    setBusy(false);
+    if (error) return setErr(error.message);
+    router.push(`/projects/${data.id}`);
+  }
+
+  return (
+    <>
+      <AppHeader crumbs={[{ label: "New project" }]} />
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
+        <h1 className="mb-1 text-2xl font-bold">New MSME project</h1>
+        <p className="mb-5 text-sm text-gray-500">Only the MSME name is required. Everything else can be added later.</p>
+        <div className="card mb-4 flex items-center justify-between gap-3 bg-brand-50/50 p-4">
+          <div>
+            <p className="font-semibold">Import from AE ZED</p>
+            <p className="text-sm text-gray-600">Pull this MSME&apos;s details from zed.sagartechsolutions.in. Coming once the data connection is set up.</p>
+          </div>
+          <button className="btn-secondary" disabled>Import</button>
+        </div>
+        <form onSubmit={submit} className="card grid gap-4 p-5 sm:grid-cols-2">
+          <div className="sm:col-span-2"><label className="label">MSME name *</label><input name="msme_name" className="input" required /></div>
+          <div><label className="label">Udyam registration number</label><input name="udyam_number" className="input" placeholder="UDYAM-MH-00-0000000" /></div>
+          <div><label className="label">ZED ID</label><input name="zed_id" className="input" /></div>
+          <div>
+            <label className="label">Enterprise size</label>
+            <select name="enterprise_size" className="input" defaultValue="">
+              <option value="">Select</option><option value="micro">Micro</option><option value="small">Small</option><option value="medium">Medium</option>
+            </select>
+          </div>
+          <div>
+            <label className="label">Target certification</label>
+            <select name="target_level" className="input" defaultValue="silver">
+              <option value="silver">Silver (14 parameters)</option><option value="gold">Gold (20 parameters)</option>
+            </select>
+          </div>
+          <div className="sm:col-span-2"><label className="label">Factory address</label><textarea name="address" className="input" rows={2} /></div>
+          <div><label className="label">Contact person</label><input name="contact_person" className="input" /></div>
+          <div><label className="label">Phone</label><input name="contact_phone" className="input" inputMode="tel" /></div>
+          <div className="sm:col-span-2"><label className="label">Email</label><input name="contact_email" type="email" className="input" /></div>
+          {err && <p className="sm:col-span-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</p>}
+          <div className="sm:col-span-2 flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => router.back()}>Cancel</button>
+            <button className="btn-primary" disabled={busy}>{busy ? "Creating…" : "Create project"}</button>
+          </div>
+        </form>
+      </main>
+    </>
+  );
+}

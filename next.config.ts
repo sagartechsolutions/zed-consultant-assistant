@@ -1,17 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
+      "*.css": { loaders: ["@tailwindcss/turbopack"] },
     },
   },
+  // native module used to turn organograms/flow charts into images for Word files
+  serverExternalPackages: ["@resvg/resvg-js"],
 };
 
 export default nextConfig;

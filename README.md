@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ZED Consultant Assistant
 
-## Getting Started
+An installable web app (PWA) that prepares ZED handholding documents (M1, M2, M3) for MSMEs.
+Each document is written fresh for the company from a short profile, checked for repeated
+sentences across companies, and stays under the consultant's control until finalized.
 
-First, run the development server:
+## What works in this first version (Phase 1 MVP)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Consultant login; one project per MSME
+- Company profile by typing, voice (English or Marathi, converted to English) or uploading a profile PDF/photo
+- AI summary of its understanding, which the consultant edits and confirms before any document is made
+- Document catalogue for Silver and Gold (about 55 document types, mapped to the 20 ZED parameters and to M1/M2/M3)
+- Folders: MSME > Milestone > Parameter > Document, plus an Archive folder
+- Generate one or many documents per milestone, with length, extra instructions, and "adapt from an earlier company"
+- Cross-company uniqueness check: repeated sentences are detected by hashing (no AI cost) and only those are rewritten
+- 7 format styles, letterhead on/off; change format for one document or the whole project
+- Organogram and process-flow drawings in 3 looks, editable position by position
+- Edit in the app (block editor) or ask the AI to change a draft by text or voice
+- Finalize = locked forever (enforced by the database, not only the screen). Drafts are "deleted" only after two confirmations and moved to Archive with a label; finalized documents can only be deactivated into Archive
+- Export to Word (.docx) with document control header and page numbers; Print / Save as PDF from the browser
+- ZED assistant chat on every screen, aware of the current MSME
+- AI token use recorded per MSME
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Not yet: AE ZED import, team logins, ZIP export of a whole milestone, letterhead image upload.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Token saving
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Fixed ZED knowledge and the company profile are sent as cached prompt blocks, so repeated documents for the same MSME pay for them once
+- The AI returns structured blocks only; headers, tables, styles, document numbers and layout are added by the app
+- The uniqueness check runs in the database; only flagged sentences go to the cheaper model for a rewrite
+- English dictation is used as-is; only Marathi text is sent for translation
+- Models are set by environment variables (`AI_MODEL_DRAFT`, `AI_MODEL_LIGHT`)
 
-## Learn More
+## Setup
 
-To learn more about Next.js, take a look at the following resources:
+1. Create a Supabase project. In the SQL editor, run `supabase/migrations/0001_init.sql`.
+2. Copy `.env.example` to `.env.local` and fill in the Supabase URL, publishable key and `ANTHROPIC_API_KEY`.
+3. `npm install` then `npm run dev`, open http://localhost:3000 and create your consultant account.
+4. Deploy on Vercel (recommended, because document generation can take up to a few minutes per call):
+   import the GitHub repo, add the same environment variables, deploy.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Code map
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Path | What it does |
+| --- | --- |
+| `src/lib/zed/catalogue.ts` | ZED parameters and every document type, with what each must contain |
+| `src/lib/zed/styles.ts` | The format styles |
+| `src/lib/ai/knowledge.ts` | Fixed ZED knowledge and writing rules sent to the AI (cached) |
+| `src/lib/ai/tasks.ts` | Understand company, generate, revise, rewrite, translate, Q&A |
+| `src/lib/uniqueness.ts` | Sentence fingerprints for the no-repeat rule |
+| `src/lib/export/docx.ts` | Word export |
+| `src/lib/render/svg.ts` | Organogram and flow chart drawings |
+| `supabase/migrations/0001_init.sql` | Tables, protection rules, row-level security |
