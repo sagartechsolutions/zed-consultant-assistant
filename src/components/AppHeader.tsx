@@ -1,36 +1,29 @@
 import Link from "next/link";
-import { SignOutButton } from "./SignOutButton";
-import { AssistantChat } from "./AssistantChat";
-import { supabaseServer } from "@/lib/supabase/server";
+import type { ReactNode } from "react";
+import { LogoMark } from "./Icon";
+import { SyncStatus } from "./SyncStatus";
 
-export async function AppHeader({ crumbs = [] }: { crumbs?: { href?: string; label: string }[] }) {
-  const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: me } = user
-    ? await supabase.from("consultants").select("role, is_active").eq("id", user.id).maybeSingle()
-    : { data: null };
-  const isAdmin = me?.role === "admin" && me.is_active;
+/** Page top bar: breadcrumbs, page actions and (on phones) the logo and sync state. */
+export function AppHeader({ crumbs = [], actions }: { crumbs?: { href?: string; label: string }[]; actions?: ReactNode }) {
   return (
-    <header className="no-print sticky top-0 z-20 border-b border-gray-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 font-bold text-brand-700">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-600 text-xs text-white">ZED</span>
-          <span className="hidden sm:inline">Consultant Assistant</span>
-        </Link>
-        <nav className="flex min-w-0 items-center gap-1 text-sm text-gray-500">
+    <header className="no-print sticky top-0 z-20 border-b border-slate-200/80 bg-canvas/85 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 lg:px-8">
+        <Link href="/" className="lg:hidden" aria-label="Home"><LogoMark className="h-8 w-8" /></Link>
+        <nav className="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-slate-500">
+          <Link href="/" className="hidden shrink-0 hover:text-slate-900 sm:inline">Home</Link>
           {crumbs.map((c, i) => (
-            <span key={i} className="flex min-w-0 items-center gap-1">
-              <span>/</span>
-              {c.href ? <Link href={c.href} className="truncate hover:text-gray-900">{c.label}</Link> : <span className="truncate text-gray-900">{c.label}</span>}
+            <span key={i} className="flex min-w-0 items-center gap-1.5">
+              <span className={`text-slate-300 ${i === 0 ? "hidden sm:inline" : ""}`}>/</span>
+              {c.href ? <Link href={c.href} className="truncate hover:text-slate-900">{c.label}</Link>
+                : <span className="truncate font-semibold text-slate-900">{c.label}</span>}
             </span>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          {isAdmin && <Link href="/admin" className="btn-secondary py-1.5">Admin</Link>}
-          <SignOutButton />
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="lg:hidden"><SyncStatus compact /></div>
+          {actions}
         </div>
       </div>
-      <AssistantChat />
     </header>
   );
 }

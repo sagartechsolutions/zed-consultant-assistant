@@ -18,9 +18,10 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  const { data } = await supabase.auth.getUser();
+  // getClaims verifies the token locally (refreshing it when it has expired), so pages open fast.
+  const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  if (!data.user && !path.startsWith("/login") && !path.startsWith("/auth")) {
+  if (!data?.claims && !path.startsWith("/login") && !path.startsWith("/auth") && path !== "/offline") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
@@ -29,5 +30,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|manifest.webmanifest|sw.js|icons/|api/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|manifest.webmanifest|sw.js|icons/|api/|offline).*)"],
 };

@@ -2,37 +2,71 @@
 
 @theme {
   --font-sans: var(--font-inter), "Segoe UI", Arial, sans-serif;
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-500: #4f46e5;
-  --color-brand-600: #4338ca;
-  --color-brand-700: #3730a3;
+  --color-brand-50: #eff4ff;
+  --color-brand-100: #dbe6fe;
+  --color-brand-200: #bfd3fe;
+  --color-brand-300: #93b4fd;
+  --color-brand-400: #608bfa;
+  --color-brand-500: #3b66f5;
+  --color-brand-600: #2549e8;
+  --color-brand-700: #1d38cf;
+  --color-brand-800: #1e31a8;
+  --color-brand-900: #1e2f84;
+  --color-brand-950: #161d4f;
+  --color-accent-50: #fff8eb;
+  --color-accent-100: #feecc7;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+  --color-ink: #0f172a;
+  --color-canvas: #f4f6fb;
 }
 
 html { -webkit-text-size-adjust: 100%; }
-body { background: #f6f7f9; color: #111827; }
+body { background: var(--color-canvas); color: var(--color-ink); overflow-x: hidden; }
+* { min-width: 0; }
+input, textarea, select { font-size: 16px; } /* stops iPhone zooming into fields */
+@media (min-width: 640px) { input, textarea, select { font-size: 15px; } }
+textarea { overflow-wrap: anywhere; }
 
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
-@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed bg-brand-600 text-white hover:bg-brand-700; }
-@utility btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed bg-white text-gray-800 ring-1 ring-gray-300 hover:bg-gray-50; }
-@utility btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed bg-white text-red-700 ring-1 ring-red-300 hover:bg-red-50; }
-@utility card { @apply rounded-xl bg-white ring-1 ring-gray-200 shadow-sm; }
-@utility input { @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-[15px] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
-@utility label { @apply mb-1 block text-sm font-medium text-gray-700; }
-@utility chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+@utility btn { @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition select-none active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100; }
+@utility btn-primary { @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition select-none active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-700; }
+@utility btn-secondary { @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition select-none active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed bg-white text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50 hover:ring-slate-300; }
+@utility btn-ghost { @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition select-none text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50; }
+@utility btn-danger { @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition select-none active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed bg-white text-red-700 ring-1 ring-red-200 hover:bg-red-50; }
+@utility card { @apply rounded-2xl bg-white ring-1 ring-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,.04),0_4px_16px_-8px_rgba(15,23,42,.08)]; }
+@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:bg-slate-50; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+@utility chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+@utility eyebrow { @apply text-[11px] font-bold uppercase tracking-[.08em] text-slate-500; }
 
-/* Printed documents: A4 with the document's own style */
-.doc-page { width: 210mm; min-height: 297mm; padding: 16mm 18mm; background: #fff; margin: 0 auto; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-.doc-page.doc-landscape { width: 297mm; min-height: 210mm; padding: 12mm 14mm; }
-@media (max-width: 1180px) { .doc-page.doc-landscape { width: 100%; min-height: auto; } }
-@media (max-width: 860px) { .doc-page, .doc-page.doc-landscape { width: 100%; min-height: auto; padding: 18px; } }
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.skeleton { position: relative; overflow: hidden; background: #e8ecf4; border-radius: .75rem; }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); animation: shimmer 1.2s infinite; }
+
+/* ---------------------------------------------------------------------------
+   Documents: A4 with Word's "Normal" margins (2.54 cm on every side).
+   On screen the page is drawn to scale; on a phone it becomes a plain readable card. */
+.doc-page { width: 210mm; min-height: 297mm; padding: 25.4mm; background: #fff; margin: 0 auto; box-shadow: 0 1px 3px rgba(15,23,42,.10), 0 12px 32px -12px rgba(15,23,42,.18); border-radius: 2px; overflow-wrap: anywhere; }
+.doc-page.doc-landscape { width: 297mm; min-height: 210mm; }
+.doc-page table { width: 100%; border-collapse: collapse; }
+@media (max-width: 1240px) { .doc-page.doc-landscape { width: 100%; min-height: auto; padding: 16mm; } }
+@media (max-width: 900px) { .doc-page { width: 100%; min-height: auto; padding: 22px 18px; } .doc-page.doc-landscape { padding: 22px 18px; } }
+.doc-scroll { overflow-x: auto; }
+
 @media print {
-  @page { size: A4; margin: 0; }
-  @page landscape { size: A4 landscape; margin: 0; }
-  .doc-page.doc-landscape { page: landscape; width: auto; }
-  body { background: #fff; }
+  @page { size: A4 portrait; margin: 25.4mm; }
+  @page landscape { size: A4 landscape; margin: 25.4mm; }
+  html, body { background: #fff !important; }
   .no-print { display: none !important; }
-  .doc-page { box-shadow: none; margin: 0; width: auto; }
+  .print-reset { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .doc-page { box-shadow: none; margin: 0; width: auto !important; min-height: 0 !important; padding: 0 !important; border-radius: 0; }
+  .doc-page.doc-landscape { page: landscape; }
   .doc-page table { page-break-inside: auto; }
-  .doc-page tr { page-break-inside: avoid; }
+  .doc-page tr, .doc-page img, .doc-page svg { page-break-inside: avoid; break-inside: avoid; }
+  .doc-page h1, .doc-page h2, .doc-page h3 { break-after: avoid; }
+  .doc-repeat-head { display: table-header-group; }
 }

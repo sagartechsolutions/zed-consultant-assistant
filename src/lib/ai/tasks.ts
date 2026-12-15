@@ -36,6 +36,8 @@ export interface ProjectContext {
   writingTone: string;
   consultantStyle?: string;
   nicDivision?: number | null;
+  /** Compact employee list: "Name (Designation, Department, ZED role)" */
+  people?: string;
 }
 
 export function companyContext(p: ProjectContext): string {
@@ -49,6 +51,7 @@ export function companyContext(p: ProjectContext): string {
     `Profile: ${JSON.stringify(p.profile)}`,
     sectorNotes(p.nicDivision, parametersFor(p.targetLevel).map((x) => x.no)),
     p.understanding ? `Confirmed understanding: ${p.understanding}` : "",
+    p.people ? `People (use these real names and roles where a person is needed): ${p.people}` : "",
     `Writing tone: ${p.writingTone}`,
     p.consultantStyle ? `Consultant's style notes: ${p.consultantStyle}` : "",
   ].filter(Boolean).join("\n");
@@ -162,12 +165,20 @@ export async function generateDocument(input: {
   /** The consultant's observations and opinion for this parameter at this milestone */
   consultantInputs?: string;
   milestone?: "M2" | "M3";
+  /** Facts the consultant gave in the parameter questionnaire */
+  questionnaire?: string;
+  /** An approved format to follow exactly (structure only, no company data) */
+  formatSkeleton?: string;
+  /** "light" = low-cost model, used when an approved format already fixes the structure */
+  tier?: "draft" | "light";
+  onText?: (chars: number, snapshot: string) => void;
+  signal?: AbortSignal;
 }): Promise<{ content: DocumentContent; usage: UsageRecord }> {
   const dt = docTypeById(input.docTypeId);
   if (!dt) throw new Error(`Unknown document type ${input.docTypeId}`);
   const param = dt.parameter ? parameterById(dt.parameter) : null;
   const req = dt.requirement ? requirementByNo(dt.requirement) : undefined;
-  const model = MODEL_DRAFT;
+  const model = input.tier === "light" ? MODEL_LIGHT : MODEL_DRAFT;
 
   const parts = [
     `Write: ${dt.title}${input.subject ? ` for ${input.subject}` : ""} (document ${dt.ref})`,
@@ -183,7 +194,9 @@ export async function generateDocument(input: {
     LENGTH_HINT[input.length],
     PRESENTATION_HINT[input.presentation ?? "auto"](dt.kind),
     input.milestone === "M3" ? "This is for Milestone 3: the system is now in use, so where it fits refer to records maintained, reviews done and improvements seen." : "",
+    input.questionnaire ? `Facts about this company for this parameter (from the consultant's questionnaire). Use them exactly; do not invent other numbers:\n${input.questionnaire}` : "",
     input.consultantInputs ? `The consultant's own observations and opinion for this parameter. Follow them; they override general assumptions:\n${input.consultantInputs}` : "",
+    input.formatSkeleton ? `APPROVED FORMAT. The consultant approved this structure for this kind of document. Follow it exactly: same section order, same headings (replace {Company} with this company's name), same table columns, similar length. Write every sentence fresh from THIS company's facts only. Never use names, numbers, machines or products of any other company:\n${input.formatSkeleton}` : "",
     input.instructions ? `Consultant's instructions: ${input.instructions}` : "",
     input.referenceText
       ? `Reference document from another company. Use it only for structure ideas. Do NOT reuse its sentences; write everything fresh for this company:\n"""${input.referenceText.slice(0, 12000)}"""`
@@ -193,17 +206,22 @@ export async function generateDocument(input: {
       : "",
   ].filter(Boolean);
 
-  const msg = await anthropic().beta.messages.parse({
+  // Streamed, so the screen can show progress and the consultant can stop it at any moment.
+  const stream = anthropic().beta.messages.stream({
     model,
     max_tokens: 16000,
     ...fallbackFor(model),
-    output_config: { effort: "medium", format: betaZodOutputFormat(DocumentContentSchema) },
+    output_config: { effort: input.tier === "light" ? "low" : "medium", format: betaZodOutputFormat(DocumentContentSchema) },
     system: system(companyContext(input.project)),
     messages: [{ role: "user", content: parts.join("\n\n") }],
-  });
+  }, { signal: input.signal });
+  if (input.onText) stream.on("text", (_d, snap) => input.onText!(snap.length, snap));
+  const msg = await stream.finalMessage();
   checkStop(msg);
-  if (!msg.parsed_output) throw new Error("Could not read the AI response.");
-  return { content: msg.parsed_output, usage: usageOf("generate", model, msg.usage) };
+  const text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  let content: DocumentContent;
+  try { content = DocumentContentSchema.parse(JSON.parse(text)); } catch { throw new Error("Could not read the AI response. Please try again."); }
+  return { content, usage: usageOf(input.tier === "light" ? "generate-from-format" : "generate", model, msg.usage) };
 }
 
 // ---------------------------------------------------------------------------

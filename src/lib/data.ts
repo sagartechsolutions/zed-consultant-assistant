@@ -11,9 +11,13 @@ export async function loadProject(supabase: SupabaseClient, id: string) {
 }
 
 export async function projectContext(supabase: SupabaseClient, id: string, userId: string): Promise<ProjectContext> {
-  const p = await loadProject(supabase, id);
-  const { data: c } = await supabase.from("consultants").select("writing_profile").eq("id", userId).single();
+  const [p, { data: c }, { data: staff }] = await Promise.all([
+    loadProject(supabase, id),
+    supabase.from("consultants").select("writing_profile").eq("id", userId).single(),
+    supabase.from("employees").select("name, designation, department, zed_role").eq("project_id", id).order("sort").limit(80),
+  ]);
   const styleNotes = (c?.writing_profile as { notes?: string } | null)?.notes;
+  const people = (staff ?? []).map((e) => `${e.name} (${[e.designation, e.department, e.zed_role].filter(Boolean).join(", ")})`).join("; ");
   return {
     id: p.id,
     msmeName: p.msme_name,
@@ -25,6 +29,7 @@ export async function projectContext(supabase: SupabaseClient, id: string, userI
     writingTone: p.writing_tone,
     consultantStyle: styleNotes,
     nicDivision: p.nic_division,
+    people: people || undefined,
   };
 }
 

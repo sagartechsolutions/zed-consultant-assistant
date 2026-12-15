@@ -1,49 +1,72 @@
 "use client";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { LogoMark, Icon } from "@/components/Icon";
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
+  const [show, setShow] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setMsg(null);
-    const sb = supabaseBrowser();
-    const { error } = mode === "in"
-      ? await sb.auth.signInWithPassword({ email, password })
-      : await sb.auth.signUp({ email, password, options: { data: { full_name: name } } });
-    setBusy(false);
-    if (error) return setMsg(error.message);
-    if (mode === "up") return setMsg("Account created. Check your email to confirm, then sign in.");
+    const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim(), password });
+    if (error) {
+      setBusy(false);
+      return setMsg(/invalid/i.test(error.message) ? "Email or password is not correct." : /banned/i.test(error.message) ? "This login is switched off. Please contact your admin." : error.message);
+    }
     window.location.href = "/";
   }
 
   return (
-    <main className="grid min-h-screen place-items-center p-4">
-      <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-6">
-        <div className="flex items-center gap-2">
-          <span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-white">ZED</span>
-          <div>
-            <h1 className="text-lg font-bold">ZED Consultant Assistant</h1>
-            <p className="text-sm text-gray-500">{mode === "in" ? "Sign in to continue" : "Create your consultant account"}</p>
-          </div>
+    <main className="grid min-h-dvh lg:grid-cols-2">
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/5" />
+        <div className="absolute -bottom-32 -left-16 h-[28rem] w-[28rem] rounded-full bg-accent-500/10" />
+        <div className="relative flex items-center gap-3">
+          <LogoMark className="h-11 w-11 from-white/20 to-white/10 ring-1 ring-white/20" />
+          <span className="text-lg font-bold">STS ZED Assistance</span>
         </div>
-        {mode === "up" && (
-          <div><label className="label">Your name</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} required /></div>
-        )}
-        <div><label className="label">Email</label><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
-        <div><label className="label">Password</label><input className="input" type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
-        {msg && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{msg}</p>}
-        <button className="btn-primary w-full" disabled={busy}>{busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</button>
-        <button type="button" className="w-full text-sm text-brand-600" onClick={() => setMode(mode === "in" ? "up" : "in")}>
-          {mode === "in" ? "New consultant? Create an account" : "Already have an account? Sign in"}
-        </button>
-      </form>
+        <div className="relative max-w-md space-y-5">
+          <h1 className="text-4xl font-bold leading-tight">ZED handholding documentation, done right and on time.</h1>
+          <ul className="space-y-3 text-brand-100">
+            {["M1 baseline reports from your own observations", "M2 and M3 documents unique to every MSME", "Your approved formats, reused with each company's own data", "Works on phone and computer, even with a weak network"].map((t) => (
+              <li key={t} className="flex items-start gap-3"><Icon name="check" className="mt-0.5 h-5 w-5 text-accent-500" />{t}</li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-sm text-brand-200">Sagar Tech Solutions</p>
+      </section>
+
+      <section className="flex items-center justify-center p-5">
+        <form onSubmit={submit} className="w-full max-w-sm space-y-5">
+          <div className="flex items-center gap-3 lg:hidden">
+            <LogoMark className="h-11 w-11" />
+            <span className="text-lg font-bold">STS ZED Assistance</span>
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold">Sign in</h2>
+            <p className="mt-1 text-sm text-slate-500">Use the login your admin gave you.</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="email">Email</label>
+            <input id="email" className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </div>
+          <div>
+            <label className="label" htmlFor="pw">Password</label>
+            <div className="relative">
+              <input id="pw" className="input pr-16" type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <button type="button" className="absolute inset-y-0 right-2 my-auto h-8 rounded-lg px-2 text-xs font-semibold text-slate-500 hover:bg-slate-100" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+            </div>
+          </div>
+          {msg && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{msg}</p>}
+          <button className="btn-primary w-full py-3" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+          <p className="text-center text-sm text-slate-500">Forgot your password or need a login? Ask your admin.</p>
+        </form>
+      </section>
     </main>
   );
 }
