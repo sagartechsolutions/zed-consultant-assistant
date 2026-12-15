@@ -81,15 +81,22 @@ Deno.serve(async (req) => {
       if (!fullName) return json({ error: "Enter the person's name." }, 400);
       if (role === "admin" && !me.is_owner) return json({ error: "Only the main admin can create admins." }, 403);
       const password = String(body.password ?? "").length >= 8 ? String(body.password) : tempPassword();
+      // The database accepts a new login only when its email is waiting in pending_logins.
+      const { error: pendErr } = await admin.from("pending_logins")
+        .upsert({ email, role, full_name: fullName, created_by: me.id, created_at: new Date().toISOString() });
+      if (pendErr) throw pendErr;
       const { data, error } = await admin.auth.admin.createUser({
         email, password, email_confirm: true,
         user_metadata: { full_name: fullName },
         app_metadata: { created_by_admin: "true", app_role: role },
       });
-      if (error) return json({ error: /already/i.test(error.message) ? "A login with this email already exists." : error.message }, 400);
+      if (error) {
+        await admin.from("pending_logins").delete().eq("email", email);
+        return json({ error: /already/i.test(error.message) ? "A login with this email already exists." : error.message }, 400);
+      }
       const id = data.user!.id;
       await admin.from("consultants").update({
-        phone: String(body.phone ?? ""), organisation: String(body.organisation ?? ""), created_by: me.id,
+        phone: String(body.phone ?? ""), organisation: String(body.organisation ?? ""),
       }).eq("id", id);
       const projectIds: string[] = Array.isArray(body.project_ids) ? body.project_ids.map(String) : [];
       if (projectIds.length) {
