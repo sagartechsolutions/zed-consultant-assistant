@@ -38,6 +38,12 @@ export function ProjectWorkspace({ project, documents, references, tokens }: { p
             {parametersFor(project.target_level).length} parameters · AI used so far: {tokens.toLocaleString("en-IN")} tokens
           </p>
         </div>
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-gray-500">Portal text:</span>
+          {(["m1", "m2", "m3"] as const).map((m) => (
+            <Link key={m} href={`/projects/${project.id}/portal/${m}`} className="btn-secondary px-3 py-1.5">{m.toUpperCase()}</Link>
+          ))}
+        </div>
       </div>
       <div className="no-print mb-5 flex gap-1 overflow-x-auto border-b border-gray-200">
         {TABS.map((t) => (

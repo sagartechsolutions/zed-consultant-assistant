@@ -59,4 +59,13 @@ Not yet: AE ZED import, team logins, ZIP export of a whole milestone, letterhead
 - `src/lib/zed/sectors.ts`: sector items from the official ZED guidance documents for NIC divisions 10–33.
   Set the sector on a project to steer documents towards what assessors in that sector check.
 - Document numbers follow `PREFIX/ref/CODE`, e.g. `SE/3.2.1/HIRA`. Registers print landscape; High/Medium/Low cells are coloured.
-- Run `supabase/migrations/0002_sector_docno.sql` after `0001_init.sql`.
+- Run the migrations in order: `0001_init.sql`, `0002_sector_docno.sql`, `0003_portal_entries.sql`.
+
+## Portal text (M1, M2, M3)
+
+`/projects/[id]/portal/m1` writes what the consultant types into the ZED consultancy portal, field by field and in
+portal order: for each requirement the Basic Diagnostic Study (conformance, gaps, remarks), Handholding Action Plan
+(planned activities, estimated days, remarks) and Technology Intervention; plus meeting, training and closing remarks.
+M2 and M3 write "Is proposed activity completed" and remarks from the M1 plan and the documents prepared.
+Silver uses the portal's own 54-item numbering (`src/lib/zed/portal.ts`). Every field has a Copy button, and portal
+text goes through the same cross-company uniqueness check as documents.

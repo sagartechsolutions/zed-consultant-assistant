@@ -286,3 +286,144 @@ export async function askAssistant(input: {
   const answer = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
   return { answer, usage: usageOf("assistant", model, msg.usage) };
 }
+
+// ---------------------------------------------------------------------------
+// 7. Text for the ZED portal (typed by the consultant, field by field)
+// ---------------------------------------------------------------------------
+
+const PORTAL_STYLE = [
+  "This text is pasted into the ZED consultancy portal, one field at a time. Write plain text only:",
+  "no markdown, no headings, no bullet symbols. Where a field lists several actions, write them as short",
+  "sentences, or as '1) … 2) …' in one line. Each field is 1 to 4 sentences unless told otherwise.",
+  "Write as the consultant reporting what was seen at the site, in the third person, past tense for observations.",
+  "Be specific to this company's products, processes, machines, areas and people. Never write text that could",
+  "fit any company. Vary sentence openings; do not start several fields the same way.",
+  "Do not claim facts that were not given (dates, counts, licence numbers, test results). Where a number is needed",
+  "and not known, describe it qualitatively instead.",
+].join(" ");
+
+const M1ItemsSchema = z.object({
+  items: z.array(z.object({
+    no: z.string(),
+    conformance: z.enum(["Yes", "No", "Partial"]),
+    gaps: z.string(),
+    studyRemarks: z.string(),
+    plannedActivities: z.string(),
+    estimatedDays: z.number().int(),
+    planRemarks: z.string(),
+    technology: z.string(),
+    technologyRationale: z.string(),
+    technologyRemarks: z.string(),
+  })),
+});
+export type PortalM1Item = z.infer<typeof M1ItemsSchema>["items"][number];
+
+export async function writePortalM1(input: {
+  project: ProjectContext;
+  parameter: { no: number; name: string };
+  requirements: { no: string; text: string }[];
+  siteNotes?: string;
+  avoidSentences?: string[];
+}): Promise<{ items: PortalM1Item[]; usage: UsageRecord }> {
+  const model = MODEL_DRAFT;
+  const prompt = [
+    `Milestone 1 (Basic Diagnostic Study, Handholding Action Plan, Technology Intervention) for parameter ${input.parameter.no}. ${input.parameter.name}.`,
+    "For EACH requirement below return one item with these portal fields:",
+    "- conformance: Yes, No or Partial, from what the site notes and company facts show. If nothing formal exists, No; if some practice exists but is not documented or not complete, Partial.",
+    "- gaps: what is missing against the requirement at this company (2–3 sentences).",
+    "- studyRemarks: what the company does today informally, one or two sentences.",
+    "- plannedActivities: concrete actions for the 4-month handholding, naming the documents/records/displays to be put in place and where in the plant.",
+    "- estimatedDays: realistic days to implement (usually 10–40; documents only ~10–20, systems that need records over time ~25–40).",
+    "- planRemarks: how it will be reviewed or sustained, one sentence.",
+    "- technology: a real, affordable technology intervention for this company only where it clearly helps (for example ERP or production/inventory software module, digital energy meters, VFDs, solar PV, sensors or IoT monitoring, CCTV, barcode/QR traceability, calibrated gauges, mobile checklist apps); otherwise exactly 'No technology intervention'.",
+    "- technologyRationale and technologyRemarks: why and how it applies here; if no intervention, write 'Not applicable' in both.",
+    "Do not suggest the same technology for every requirement.",
+    PORTAL_STYLE,
+    `Writing approach: ${approachFor(input.project.id + "M1" + input.parameter.no)}`,
+    input.siteNotes ? `Consultant's site observations (may be English or Marathi; use as facts):\n${input.siteNotes}` : "No site observations were given; rely on the company facts.",
+    `Requirements:\n${input.requirements.map((r) => `${r.no} ${r.text}`).join("\n")}`,
+    input.avoidSentences?.length ? `Do not use these sentences or close variants (used for other companies):\n${input.avoidSentences.map((s) => `- ${s}`).join("\n")}` : "",
+  ].filter(Boolean).join("\n\n");
+
+  const msg = await anthropic().beta.messages.parse({
+    model,
+    max_tokens: 12000,
+    ...fallbackFor(model),
+    output_config: { effort: "medium", format: betaZodOutputFormat(M1ItemsSchema) },
+    system: system(companyContext(input.project)),
+    messages: [{ role: "user", content: prompt }],
+  });
+  checkStop(msg);
+  if (!msg.parsed_output) throw new Error("Could not read the AI response.");
+  return { items: msg.parsed_output.items, usage: usageOf("portal-m1", model, msg.usage) };
+}
+
+const ProgressSchema = z.object({
+  items: z.array(z.object({ no: z.string(), completed: z.enum(["Yes", "Partial", "No"]), remarks: z.string() })),
+});
+export type PortalProgressItem = z.infer<typeof ProgressSchema>["items"][number];
+
+export async function writePortalProgress(input: {
+  project: ProjectContext;
+  milestone: "M2" | "M3";
+  parameter: { no: number; name: string };
+  requirements: { no: string; text: string; planned?: string; earlier?: string }[];
+  documents: { title: string; status: string }[];
+  siteNotes?: string;
+}): Promise<{ items: PortalProgressItem[]; usage: UsageRecord }> {
+  const model = MODEL_LIGHT;
+  const prompt = [
+    `${input.milestone === "M2" ? "Milestone 2, Progress Review 1" : "Milestone 3, Progress Review 2"} for parameter ${input.parameter.no}. ${input.parameter.name}.`,
+    "For EACH requirement return: completed (Yes, Partial or No) and remarks (2–4 sentences) naming the documents, records or displays prepared,",
+    "what has been implemented at the site, and what is still being strengthened. Partial when documents exist but records over time are not yet built;",
+    input.milestone === "M3" ? "at M3, Yes when the planned activity is in place and records are being maintained." : "at M2 most items are usually Partial.",
+    "Mention only documents from the list below or from the site notes.",
+    PORTAL_STYLE,
+    `Documents prepared for this parameter: ${input.documents.length ? input.documents.map((d) => `${d.title} (${d.status})`).join("; ") : "none recorded in the app"}`,
+    input.siteNotes ? `Consultant's site observations:\n${input.siteNotes}` : "",
+    `Requirements with the planned activities from M1${input.milestone === "M3" ? " and the M2 status" : ""}:\n` +
+      input.requirements.map((r) => `${r.no} ${r.text}\n  Planned: ${r.planned ?? "not recorded"}${r.earlier ? `\n  Earlier status: ${r.earlier}` : ""}`).join("\n"),
+  ].filter(Boolean).join("\n\n");
+
+  const msg = await anthropic().beta.messages.parse({
+    model,
+    max_tokens: 6000,
+    output_config: { effort: "low", format: betaZodOutputFormat(ProgressSchema) },
+    system: system(companyContext(input.project)),
+    messages: [{ role: "user", content: prompt }],
+  });
+  checkStop(msg);
+  if (!msg.parsed_output) throw new Error("Could not read the AI response.");
+  return { items: msg.parsed_output.items, usage: usageOf(`portal-${input.milestone.toLowerCase()}`, model, msg.usage) };
+}
+
+export async function writePortalMeetings(input: {
+  project: ProjectContext;
+  milestone: "M1" | "M2" | "M3";
+  fields: { key: string; label: string }[];
+  siteNotes?: string;
+}): Promise<{ fields: Record<string, string>; usage: UsageRecord }> {
+  const model = MODEL_LIGHT;
+  const schema = z.object(Object.fromEntries(input.fields.map((f) => [f.key, z.string()])) as Record<string, z.ZodString>);
+  const prompt = [
+    `Write the ${input.milestone} meeting, training and closing text for the ZED portal.`,
+    "Each field is one paragraph of 3–5 sentences describing what was covered with this company's management and team:",
+    input.fields.map((f) => `- ${f.key}: ${f.label}`).join("\n"),
+    input.milestone === "M1"
+      ? "Opening: purpose, scope and method of the diagnostic study. ZED training: scheme, levels and parameters. HAP training: gaps found and the action plan. Closing: key gaps and agreed actions. Final comments: report submitted for review."
+      : "Opening: objective of this progress review. Training: progress of the action plan and next steps. Closing: what was completed, what is partial, recommendations. Final comments: report submitted with implementation status.",
+    PORTAL_STYLE,
+    input.siteNotes ? `Consultant's notes:\n${input.siteNotes}` : "",
+  ].filter(Boolean).join("\n\n");
+
+  const msg = await anthropic().beta.messages.parse({
+    model,
+    max_tokens: 4000,
+    output_config: { effort: "low", format: betaZodOutputFormat(schema) },
+    system: system(companyContext(input.project)),
+    messages: [{ role: "user", content: prompt }],
+  });
+  checkStop(msg);
+  if (!msg.parsed_output) throw new Error("Could not read the AI response.");
+  return { fields: msg.parsed_output as Record<string, string>, usage: usageOf(`portal-meetings`, model, msg.usage) };
+}

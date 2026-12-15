@@ -63,7 +63,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (error) throw error;
 
     const rows = [...prints.keys()].map((hash) => ({ hash, project_id: id, document_id: doc.id }));
-    if (rows.length) await supabase.from("sentence_fingerprints").upsert(rows, { ignoreDuplicates: true });
+    if (rows.length) await supabase.from("sentence_fingerprints").insert(rows);
 
     return Response.json({ id: doc.id, title: doc.title, rewrittenForUniqueness: repeated });
   } catch (e) {

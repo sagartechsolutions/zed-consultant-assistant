@@ -76,3 +76,14 @@ export function replaceSentences(content: DocumentContent, replacements: Map<str
   });
   return { ...content, blocks };
 }
+
+/** Fingerprints for plain text fields (portal text). */
+export function fingerprintsOfTexts(texts: string[], companyNames: string[]) {
+  return fingerprints({ title: "", blocks: texts.map((text) => ({ type: "paragraph" as const, text })) }, companyNames);
+}
+
+export function replaceInText(text: string, rewrites: Map<string, string>): string {
+  let out = text;
+  for (const [from, to] of rewrites) if (to) out = out.split(from).join(to);
+  return out;
+}
