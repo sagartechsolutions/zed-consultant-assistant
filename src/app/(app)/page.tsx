@@ -1,64 +1,77 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
-import { supabaseServer } from "@/lib/supabase/server";
+import { Icon } from "@/components/Icon";
+import { ProjectSearch } from "@/components/ProjectSearch";
+import { requireMe } from "@/lib/supabase/server";
+import { docTypesFor } from "@/lib/zed/catalogue";
+import type { Level } from "@/lib/zed/types";
 
 export default async function Home() {
-  const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: me } = user ? await supabase.from("consultants").select("is_active").eq("id", user.id).maybeSingle() : { data: null };
+  const { supabase, me } = await requireMe();
   const { data: projects } = await supabase
     .from("projects")
-    .select("id, owner_id, msme_name, target_level, status, understanding_confirmed_at, updated_at, documents(status)")
+    .select("id, owner_id, msme_name, target_level, status, address, understanding_confirmed_at, updated_at, documents(status, milestone, doc_type)")
     .order("updated_at", { ascending: false });
+
+  const list = (projects ?? []).map((p) => {
+    const docs = ((p.documents ?? []) as { status: string; milestone: string; doc_type: string }[]).filter((d) => d.status !== "archived");
+    const planned = new Set([...docTypesFor(p.target_level as Level, "M2"), ...docTypesFor(p.target_level as Level, "M3")].map((t) => t.id)).size;
+    const finalTypes = new Set(docs.filter((d) => d.status === "final").map((d) => d.doc_type)).size;
+    return {
+      id: p.id, name: p.msme_name, level: p.target_level as string, place: (p.address ?? "").split(",").slice(-2).join(",").trim(),
+      shared: p.owner_id !== me.id, confirmed: !!p.understanding_confirmed_at,
+      final: docs.filter((d) => d.status === "final").length, drafts: docs.filter((d) => d.status === "draft").length,
+      pct: planned ? Math.min(100, Math.round((finalTypes / planned) * 100)) : 0, updated: p.updated_at as string,
+    };
+  });
+  const totals = list.reduce((a, p) => ({ final: a.final + p.final, drafts: a.drafts + p.drafts }), { final: 0, drafts: 0 });
+  const firstName = (me.full_name || "").split(" ")[0];
+  const staff = me.role !== "msme";
 
   return (
     <>
-      <AppHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <AppHeader actions={staff ? <Link href="/projects/new" className="btn-primary px-3 py-2"><Icon name="plus" className="h-4 w-4" /><span className="hidden sm:inline">New MSME</span></Link> : undefined} />
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">MSME projects</h1>
-            <p className="text-sm text-gray-500">One project per MSME. Documents are kept milestone-wise inside each project.</p>
+            <p className="text-sm text-slate-500">{greeting()}{firstName ? `, ${firstName}` : ""}</p>
+            <h1 className="text-2xl font-bold sm:text-3xl">{staff ? "Your MSMEs" : "Your company"}</h1>
           </div>
-          <Link href="/projects/new" className="btn-primary">+ New MSME project</Link>
         </div>
 
-        {me && !me.is_active ? (
-          <div className="card p-10 text-center">
-            <p className="text-lg font-semibold">Your access is switched off</p>
-            <p className="mt-1 text-gray-500">An admin of your consultancy has paused this account. Ask them to switch it on again. Nothing has been deleted.</p>
-          </div>
-        ) : !projects?.length ? (
-          <div className="card p-10 text-center">
-            <p className="text-lg font-semibold">No projects yet</p>
-            <p className="mt-1 text-gray-500">Create the first MSME project to start preparing documents.</p>
-            <Link href="/projects/new" className="btn-primary mt-5">Create project</Link>
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label={staff ? "MSMEs" : "Projects"} value={list.length} icon="building" />
+          <Stat label="Finalized documents" value={totals.final} icon="lock" tone="emerald" />
+          <Stat label="Drafts to review" value={totals.drafts} icon="file" tone="amber" />
+          <Stat label="Profiles to confirm" value={list.filter((p) => !p.confirmed).length} icon="clipboard" tone="slate" />
+        </section>
+
+        {!list.length ? (
+          <div className="card grid place-items-center gap-3 p-12 text-center">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-brand-600"><Icon name="building" className="h-7 w-7" /></span>
+            <p className="text-lg font-semibold">{staff ? "No MSMEs yet" : "Your company has not been linked yet"}</p>
+            <p className="max-w-md text-slate-500">{staff ? "Add the first MSME to start its baseline report and documents." : "Your consultant or the admin will link your login to your company project."}</p>
+            {staff && <Link href="/projects/new" className="btn-primary mt-2"><Icon name="plus" className="h-4 w-4" />Add MSME</Link>}
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {projects.map((p) => {
-              const docs = (p.documents ?? []) as { status: string }[];
-              const final = docs.filter((d) => d.status === "final").length;
-              const drafts = docs.filter((d) => d.status === "draft").length;
-              return (
-                <Link key={p.id} href={`/projects/${p.id}`} className="card block p-4 transition hover:ring-brand-500">
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="font-semibold leading-snug">{p.msme_name}</h2>
-                    <span className="flex gap-1">
-                      {p.owner_id !== user?.id && <span className="chip bg-amber-50 text-amber-800">Shared</span>}
-                      <span className="chip bg-brand-50 text-brand-700 capitalize">{p.target_level}</span>
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm text-gray-500">
-                    {final} finalized · {drafts} drafts
-                    {!p.understanding_confirmed_at && <span className="ml-2 text-amber-700">· profile not confirmed</span>}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
+          <ProjectSearch projects={list} />
         )}
       </main>
     </>
+  );
+}
+
+function greeting() {
+  const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+function Stat({ label, value, icon, tone = "brand" }: { label: string; value: number; icon: "building" | "lock" | "file" | "clipboard"; tone?: "brand" | "emerald" | "amber" | "slate" }) {
+  const tones = { brand: "bg-brand-50 text-brand-600", emerald: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600", slate: "bg-slate-100 text-slate-600" };
+  return (
+    <div className="card flex items-center gap-3 p-4">
+      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${tones[tone]}`}><Icon name={icon} /></span>
+      <div><p className="text-2xl font-bold leading-none">{value.toLocaleString("en-IN")}</p><p className="mt-1 text-xs font-medium text-slate-500">{label}</p></div>
+    </div>
   );
 }

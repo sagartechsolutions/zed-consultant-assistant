@@ -90,37 +90,25 @@ function ImageSlot({ projectId, kind, path, label, hint }: { projectId: string; 
 // ---------------------------------------------------------------------------
 // Team: share this MSME project with other consultants
 
-interface Member { consultant_id: string; added_at: string; name: string; email: string | null }
 
-export function TeamPanel({ project, userId }: { project: { id: string; owner_id: string }; userId: string }) {
-  const isOwner = project.owner_id === userId;
-  const [members, setMembers] = useState<Member[] | null>(null);
-  const [owner, setOwner] = useState<{ name: string; email: string | null } | null>(null);
+export function TeamPanel({ project, me, team }: {
+  project: { id: string; owner_id: string }; me: { id: string; role: string };
+  team: { id: string; name: string; role: "lead" | "consultant" | "msme" }[];
+}) {
+  const router = useRouter();
+  const canManage = me.role === "admin" || project.owner_id === me.id || team.some((t) => t.id === me.id && t.role === "consultant");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const [version, setVersion] = useState(0);
-  const load = () => setVersion((v) => v + 1);
+  const [emails, setEmails] = useState<Record<string, string | null>>({});
 
   useEffect(() => {
     let live = true;
-    (async () => {
-      const sb = supabaseBrowser();
-      const { data: rows } = await sb.from("project_members").select("consultant_id, added_at").eq("project_id", project.id).order("added_at");
-      const ids = [project.owner_id, ...(rows ?? []).map((r) => r.consultant_id)];
-      const { data: people } = await sb.from("consultants").select("id, full_name, email").in("id", ids);
-      if (!live) return;
-      const byId = new Map((people ?? []).map((p) => [p.id, p]));
-      const o = byId.get(project.owner_id);
-      setOwner({ name: o?.full_name || o?.email || "Owner", email: o?.email ?? null });
-      setMembers((rows ?? []).map((r) => {
-        const p = byId.get(r.consultant_id);
-        return { ...r, name: p?.full_name || p?.email || "Consultant", email: p?.email ?? null };
-      }));
-    })();
+    supabaseBrowser().from("consultants").select("id, email").in("id", team.map((t) => t.id)).then(({ data }) => {
+      if (live) setEmails(Object.fromEntries((data ?? []).map((d) => [d.id, d.email])));
+    });
     return () => { live = false; };
-  }, [project.id, project.owner_id, version]);
+  }, [team]);
 
   async function add() {
     setBusy(true); setMsg(null);
@@ -129,52 +117,46 @@ export function TeamPanel({ project, userId }: { project: { id: string; owner_id
     if (error) return setMsg({ ok: false, text: error.message });
     setMsg({ ok: true, text: `${data} can now open and work on this MSME.` });
     setEmail("");
-    load();
+    router.refresh();
   }
-
   async function removeMember(id: string, name: string) {
-    if (!confirm(`Remove ${name} from this MSME project? Their documents stay in the project.`)) return;
+    if (!confirm(`Remove ${name} from this MSME? Their work stays in the project.`)) return;
     const { error } = await supabaseBrowser().from("project_members").delete().eq("project_id", project.id).eq("consultant_id", id);
     if (error) return setMsg({ ok: false, text: error.message });
-    load();
+    router.refresh();
   }
 
+  const label = { lead: "Lead consultant", consultant: "Consultant", msme: "MSME login" } as const;
+  const tone = { lead: "bg-brand-50 text-brand-700", consultant: "bg-slate-100 text-slate-700", msme: "bg-accent-50 text-amber-800" } as const;
   return (
-    <section className="card max-w-2xl space-y-4 p-5">
+    <section className="card max-w-3xl space-y-5 p-5">
       <div>
-        <h2 className="text-lg font-semibold">Team</h2>
-        <p className="text-sm text-gray-500">
-          Consultants added here can open this MSME, write and edit drafts, finalize documents and prepare portal text.
-          Only the owner can add or remove people. Nobody can delete finalized documents.
+        <h2 className="text-lg font-semibold">Who works on this MSME</h2>
+        <p className="text-sm text-slate-500">
+          Consultants can prepare, edit and finalize. MSME logins can fill inputs, prepare and edit drafts; the consultant finalizes.
+          An MSME login can be linked to several consultants. New logins are created by the admin.
         </p>
       </div>
-      <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
-        {owner && (
-          <li className="flex items-center justify-between gap-3 p-3">
-            <div><p className="font-medium">{owner.name}</p><p className="text-xs text-gray-500">{owner.email}</p></div>
-            <span className="chip bg-brand-50 text-brand-700">Owner</span>
-          </li>
-        )}
-        {members?.map((m) => (
-          <li key={m.consultant_id} className="flex items-center justify-between gap-3 p-3">
-            <div><p className="font-medium">{m.name}</p><p className="text-xs text-gray-500">{m.email}</p></div>
-            {isOwner ? <button className="text-sm font-medium text-red-600 hover:underline" onClick={() => removeMember(m.consultant_id, m.name)}>Remove</button>
-              : <span className="chip bg-gray-100 text-gray-600">Member</span>}
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl ring-1 ring-slate-200">
+        {team.map((m) => (
+          <li key={m.id} className="flex items-center gap-3 p-3">
+            <div className="min-w-0 flex-1"><p className="truncate font-medium">{m.name}</p><p className="truncate text-xs text-slate-500">{emails[m.id] ?? ""}</p></div>
+            <span className={`chip ${tone[m.role]}`}>{label[m.role]}</span>
+            {canManage && m.role !== "lead" && m.id !== me.id && <button className="btn-ghost px-2 text-red-600" onClick={() => removeMember(m.id, m.name)}>Remove</button>}
           </li>
         ))}
-        {members && !members.length && <li className="p-3 text-sm text-gray-500">No team members yet.</li>}
       </ul>
-      {isOwner && (
+      {canManage && (
         <div className="space-y-2">
-          <label className="text-sm font-medium">Add a consultant by the email they sign in with</label>
+          <label className="label">Add a consultant or an MSME login by their sign-in email</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input className="input flex-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
-            <button className="btn-primary" onClick={add} disabled={busy || !email.includes("@")}>{busy ? "Adding…" : "Add to team"}</button>
+            <button className="btn-primary" onClick={add} disabled={busy || !email.includes("@")}>{busy ? "Adding…" : "Add"}</button>
           </div>
-          <p className="text-xs text-gray-500">They must create their own account on this app first.</p>
+          <p className="text-xs text-slate-500">No login yet? {me.role === "admin" ? <a className="font-semibold text-brand-700" href="/admin/users">Create it in Admin → Logins</a> : "Ask the admin to create it."}</p>
         </div>
       )}
-      {msg && <p className={`rounded-lg p-3 text-sm ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      {msg && <p className={`rounded-xl p-3 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
     </section>
   );
 }

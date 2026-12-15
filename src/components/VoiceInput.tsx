@@ -37,13 +37,20 @@ export function VoiceInput({ onText, projectId, label }: { onText: (english: str
     r.lang = lang; r.continuous = true; r.interimResults = true;
     finalText.current = "";
     r.onresult = (e) => {
+      // Rebuild from all results each time. Android Chrome repeats growing phrases, so a phrase that
+      // starts with the previous one replaces it instead of being added twice.
+      const finals: string[] = [];
       let live = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+      for (let i = 0; i < e.results.length; i++) {
         const res = e.results[i];
-        if (res.isFinal) finalText.current += res[0].transcript + " ";
-        else live += res[0].transcript;
+        const text = res[0].transcript.trim();
+        if (!res.isFinal) { live = text; continue; }
+        const prev = finals.at(-1);
+        if (prev && text.toLowerCase().startsWith(prev.toLowerCase())) finals[finals.length - 1] = text;
+        else if (text && text !== prev) finals.push(text);
       }
-      setInterim(finalText.current + live);
+      finalText.current = finals.join(" ");
+      setInterim([finalText.current, live].filter(Boolean).join(" "));
     };
     r.onerror = () => setListening(false);
     r.onend = () => setListening(false);
@@ -66,24 +73,32 @@ export function VoiceInput({ onText, projectId, label }: { onText: (english: str
     } finally { setBusy(false); }
   }
 
-  if (!supported) return <p className="text-xs text-gray-500">Voice input works in Chrome and on Android.</p>;
+  if (!supported) return <p className="text-xs text-slate-500">Voice input works in Chrome and on Android phones.</p>;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <select className="rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm" value={lang} onChange={(e) => setLang(e.target.value as "en-IN" | "mr-IN")} disabled={listening}>
-        <option value="en-IN">English</option>
-        <option value="mr-IN">मराठी</option>
-      </select>
-      {!listening ? (
-        <button type="button" className="btn-secondary" onClick={start} disabled={busy}>
-          <span className="h-2.5 w-2.5 rounded-full bg-red-500" /> {busy ? "Converting…" : label ?? "Speak"}
-        </button>
-      ) : (
-        <button type="button" className="btn bg-red-600 text-white hover:bg-red-700" onClick={stop}>
-          <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-white" /> Stop
-        </button>
+    <div className="w-full space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold">
+          {(["en-IN", "mr-IN"] as const).map((l) => (
+            <button key={l} type="button" disabled={listening} onClick={() => setLang(l)}
+              className={`rounded-lg px-2.5 py-1.5 ${lang === l ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>{l === "en-IN" ? "English" : "मराठी"}</button>
+          ))}
+        </div>
+        {!listening ? (
+          <button type="button" className="btn-secondary px-3 py-1.5" onClick={start} disabled={busy}>
+            <span className="h-2.5 w-2.5 rounded-full bg-red-500" />{busy ? "Converting…" : label ?? "Speak"}
+          </button>
+        ) : (
+          <button type="button" className="btn bg-red-600 px-3 py-1.5 text-white hover:bg-red-700" onClick={stop}>
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-white" />Stop and add
+          </button>
+        )}
+      </div>
+      {listening && (
+        <p className="max-h-28 w-full overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-red-50/60 px-3 py-2 text-sm italic text-slate-600 [overflow-wrap:anywhere]">
+          {interim || "Listening… speak now"}
+        </p>
       )}
-      {listening && interim && <span className="max-w-full truncate text-sm italic text-gray-500">{interim}</span>}
     </div>
   );
 }

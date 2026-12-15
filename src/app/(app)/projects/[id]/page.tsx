@@ -1,37 +1,39 @@
 import { notFound } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { ProjectWorkspace } from "@/components/ProjectWorkspace";
-import { supabaseServer } from "@/lib/supabase/server";
+import { requireMe } from "@/lib/supabase/server";
 
-export default async function ProjectPage({ params }: PageProps<"/projects/[id]">) {
+export default async function ProjectPage({ params, searchParams }: PageProps<"/projects/[id]">) {
   const { id } = await params;
-  const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: project } = await supabase.from("projects").select("*").eq("id", id).single();
+  const tab = (await searchParams).tab;
+  const { supabase, me } = await requireMe();
+  const [{ data: project }, { data: documents }, { data: references }, { data: usage }, { data: templates }, { data: answers }, { data: members }] = await Promise.all([
+    supabase.from("projects").select("*").eq("id", id).single(),
+    supabase.from("documents").select("id, doc_type, milestone, parameter, title, status, archive_label, updated_at, version, subject").eq("project_id", id).order("created_at"),
+    supabase.from("documents").select("id, doc_type, title, projects!inner(msme_name)").eq("status", "final").neq("project_id", id).limit(300),
+    supabase.from("ai_usage").select("input_tokens, output_tokens").eq("project_id", id),
+    supabase.from("format_templates").select("id, doc_type, name, style_id, shared, consultant_id, times_used").order("updated_at", { ascending: false }),
+    supabase.from("param_answers").select("parameter_no, answers").eq("project_id", id),
+    supabase.from("project_members").select("consultant_id, member_role").eq("project_id", id),
+  ]);
   if (!project) notFound();
-  const { data: documents } = await supabase
-    .from("documents")
-    .select("id, doc_type, milestone, parameter, title, status, archive_label, updated_at, version")
-    .eq("project_id", id)
-    .order("created_at");
-  // finalized documents of the consultant's other companies, offered as references
-  const { data: references } = await supabase
-    .from("documents")
-    .select("id, doc_type, title, projects!inner(msme_name)")
-    .eq("status", "final")
-    .neq("project_id", id)
-    .limit(500);
-  const { data: usage } = await supabase.from("ai_usage").select("input_tokens, output_tokens, cache_read_tokens").eq("project_id", id);
+  const ids = [project.owner_id, ...(members ?? []).map((m) => m.consultant_id)];
+  const { data: people } = await supabase.from("consultants").select("id, full_name, email").in("id", ids);
+  const name = (pid: string) => { const p = people?.find((x) => x.id === pid); return p?.full_name || p?.email || "—"; };
 
   return (
     <>
       <AppHeader crumbs={[{ label: project.msme_name }]} />
       <ProjectWorkspace
+        initialTab={typeof tab === "string" ? tab : undefined}
+        me={{ id: me.id, role: me.role }}
         project={project}
         documents={documents ?? []}
         references={(references ?? []).map((r) => ({ id: r.id, doc_type: r.doc_type, title: r.title, company: (r.projects as unknown as { msme_name: string }).msme_name }))}
-        userId={user?.id ?? ""}
-        tokens={(usage ?? []).reduce((a, u) => a + u.input_tokens + u.output_tokens + u.cache_read_tokens, 0)}
+        templates={templates ?? []}
+        answers={Object.fromEntries((answers ?? []).map((a) => [a.parameter_no, a.answers as Record<string, string>]))}
+        team={[{ id: project.owner_id, name: name(project.owner_id), role: "lead" as const }, ...(members ?? []).map((m) => ({ id: m.consultant_id, name: name(m.consultant_id), role: m.member_role as "consultant" | "msme" }))]}
+        tokens={(usage ?? []).reduce((a, u) => a + u.input_tokens + u.output_tokens, 0)}
       />
     </>
   );
