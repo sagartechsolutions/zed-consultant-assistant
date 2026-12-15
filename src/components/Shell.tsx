@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Icon, LogoMark, type IconName } from "./Icon";
+import { BrandLockup, Icon, type IconName } from "./Icon";
 import { SyncStatus } from "./SyncStatus";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { Me } from "@/lib/supabase/server";
@@ -37,12 +37,8 @@ export function Sidebar({ me }: { me: Me }) {
   return (
     <>
       <aside className="no-print sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <Link href="/" className="flex items-center gap-3 px-5 py-5">
-          <LogoMark />
-          <span className="leading-tight">
-            <span className="block text-[15px] font-bold text-ink">STS ZED Assistance</span>
-            <span className="block text-xs text-slate-500">ZED handholding, made simple</span>
-          </span>
+        <Link href="/" className="flex items-center gap-3 px-5 py-5" aria-label="STS ZED Assistance, home">
+          <BrandLockup />
         </Link>
         <nav className="flex-1 space-y-1 px-3">
           {items.map((n) => (

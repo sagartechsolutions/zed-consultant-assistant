@@ -3,13 +3,13 @@
 // - Pages come from the network first; the last copy is kept so a page you opened before
 //   still opens without internet. Changes made offline wait in the app's outbox and sync later.
 // - AI, sign-in and database calls are never cached.
-const STATIC = "sts-static-v2";
-const PAGES = "sts-pages-v2";
+const STATIC = "sts-static-v3";
+const PAGES = "sts-pages-v3";
 const OFFLINE = "/offline";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(Promise.all([
-    caches.open(STATIC).then((c) => c.addAll(["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"]).catch(() => {})),
+    caches.open(STATIC).then((c) => c.addAll(["/manifest.webmanifest", "/icons/sts-zed-192.png", "/icons/sts-zed-512.png"]).catch(() => {})),
     caches.open(PAGES).then((c) => c.add(OFFLINE).catch(() => {})),
   ]));
   self.skipWaiting();

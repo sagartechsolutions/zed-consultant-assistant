@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { LogoMark, Icon } from "@/components/Icon";
+import { BrandLockup, Icon } from "@/components/Icon";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -47,10 +47,7 @@ export default function LoginPage() {
       <section className="relative hidden overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/5" />
         <div className="absolute -bottom-32 -left-16 h-[28rem] w-[28rem] rounded-full bg-accent-500/10" />
-        <div className="relative flex items-center gap-3">
-          <LogoMark className="h-11 w-11 from-white/20 to-white/10 ring-1 ring-white/20" />
-          <span className="text-lg font-bold">STS ZED Assistance</span>
-        </div>
+        <div className="relative"><BrandLockup dark size="lg" /></div>
         <div className="relative max-w-md space-y-5">
           <h1 className="text-4xl font-bold leading-tight">ZED handholding documentation, done right and on time.</h1>
           <ul className="space-y-3 text-brand-100">
@@ -64,10 +61,7 @@ export default function LoginPage() {
 
       <section className="flex items-center justify-center p-5">
         <form onSubmit={submit} className="w-full max-w-sm space-y-5">
-          <div className="flex items-center gap-3 lg:hidden">
-            <LogoMark className="h-11 w-11" />
-            <span className="text-lg font-bold">STS ZED Assistance</span>
-          </div>
+          <div className="lg:hidden"><BrandLockup size="lg" /></div>
           <div>
             <h2 className="text-2xl font-bold">Sign in</h2>
             <p className="mt-1 text-sm text-slate-500">Use the login your admin gave you.</p>

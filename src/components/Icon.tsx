@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 /** Small line icons (24px grid, 1.8 stroke). */
 const PATHS: Record<string, string> = {
   home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
@@ -48,10 +49,31 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
   );
 }
 
-export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
+/** The STS ZED logo mark. Use dark on dark or coloured backgrounds. */
+export function LogoMark({ className = "h-9 w-9", dark = false }: { className?: string; dark?: boolean }) {
   return (
-    <span className={`grid shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 text-[11px] font-black tracking-tight text-white shadow-md shadow-brand-700/30 ${className}`}>
-      STS
+    <svg viewBox={BRAND.viewBox} className={`shrink-0 ${className}`} role="img" aria-label="STS ZED">
+      <path d={BRAND.pieceTop} fill={dark ? BRAND.violetOnDark : BRAND.violet} />
+      <path d={BRAND.pieceBottom} fill={dark ? "#FFFFFF" : BRAND.navy} />
+      <circle cx="50" cy="50" r="54" fill={BRAND.gold} />
+      <path d={BRAND.z} fill="#FFFFFF" stroke="#FFFFFF" strokeWidth="3" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Logo mark with the "STS ZED Assistance" name, as approved. */
+export function BrandLockup({ dark = false, size = "md" }: { dark?: boolean; size?: "sm" | "md" | "lg" }) {
+  const mark = size === "lg" ? "h-12 w-12" : size === "sm" ? "h-8 w-8" : "h-10 w-10";
+  const name = size === "lg" ? "text-2xl" : size === "sm" ? "text-[15px]" : "text-lg";
+  return (
+    <span className="flex items-center gap-3">
+      <LogoMark className={mark} dark={dark} />
+      <span className="leading-none">
+        <span className={`block font-extrabold tracking-tight ${name}`} style={{ color: dark ? "#FFFFFF" : BRAND.navy }}>
+          STS <span style={{ color: dark ? BRAND.goldOnDark : BRAND.gold }}>ZED</span>
+        </span>
+        <span className="mt-1 block text-xs font-medium tracking-wide" style={{ color: dark ? "#C7C2FF" : BRAND.violet }}>Assistance</span>
+      </span>
     </span>
   );
 }
