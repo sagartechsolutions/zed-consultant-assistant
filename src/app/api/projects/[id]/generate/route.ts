@@ -8,7 +8,7 @@ import type { DocLength, DocumentContent } from "@/lib/zed/types";
 export const maxDuration = 300;
 
 /**
- * POST { docTypeId, milestone, length?, instructions?, referenceDocumentId? }
+ * POST { docTypeId, milestone, length?, instructions?, referenceDocumentId?, subject? }
  * Generates ONE document (the browser calls this once per document and shows progress),
  * runs the cross-company uniqueness check, and saves it as a draft.
  */
@@ -33,9 +33,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     // 1. draft
-    const gen = await generateDocument({ project, docTypeId: dt.id, length, instructions: body.instructions, referenceText });
+    const subject = typeof body.subject === "string" && body.subject.trim() ? body.subject.trim().slice(0, 120) : undefined;
+    if (dt.perItem && !subject) throw new HttpError(400, `Name the ${dt.perItem.kind} for ${dt.title}.`);
+    const gen = await generateDocument({ project, docTypeId: dt.id, length, instructions: body.instructions, referenceText, subject });
     await logUsage(supabase, user.id, id, gen.usage);
-    let content: DocumentContent = gen.content;
+    let content: DocumentContent = subject ? { ...gen.content, title: `${dt.title} – ${subject}` } : gen.content;
 
     // 2. uniqueness: look up sentence hashes among the consultant's OTHER companies
     const names = [project.msmeName];
@@ -58,7 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // 3. save draft
     const { data: doc, error } = await supabase.from("documents").insert({
       project_id: id, doc_type: dt.id, milestone: body.milestone, parameter: dt.parameter,
-      title: content.title || dt.title, content, length,
+      title: subject ? `${dt.title} – ${subject}` : content.title || dt.title, content, length, subject: subject ?? null,
     }).select("id, title").single();
     if (error) throw error;
 

@@ -59,7 +59,7 @@ Not yet: AE ZED import, team logins, ZIP export of a whole milestone, letterhead
 - `src/lib/zed/sectors.ts`: sector items from the official ZED guidance documents for NIC divisions 10–33.
   Set the sector on a project to steer documents towards what assessors in that sector check.
 - Document numbers follow `PREFIX/ref/CODE`, e.g. `SE/3.2.1/HIRA`. Registers print landscape; High/Medium/Low cells are coloured.
-- Run the migrations in order: `0001_init.sql`, `0002_sector_docno.sql`, `0003_portal_entries.sql`.
+- Run the migrations in order: `0001_init.sql`, `0002_sector_docno.sql`, `0003_portal_entries.sql`, `0004_docno_pattern_subject.sql`.
 
 ## Portal text (M1, M2, M3)
 

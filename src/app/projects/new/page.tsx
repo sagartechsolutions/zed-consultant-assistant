@@ -6,6 +6,9 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { SECTORS } from "@/lib/zed/sectors";
 import { companyPrefix } from "@/lib/zed/prefix";
 
+const PATTERNS = ["{PREFIX}/{PP}/{CODE}/{REF}", "{PREFIX}/{REF}/{CODE}", "{PREFIX}-ZED-{REF}-{CODE}"];
+const sample = (p: string, prefix: string) => p.replace("{PREFIX}", prefix).replace("{PP}", "03").replace("{CODE}", "HIRA").replace("{REF}", "3.2.1");
+
 export default function NewProject() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -27,6 +30,7 @@ export default function NewProject() {
       target_level: f.get("target_level"),
       nic_division: f.get("nic_division") ? Number(f.get("nic_division")) : null,
       doc_prefix: String(f.get("doc_prefix") ?? "").trim().toUpperCase() || null,
+      doc_no_pattern: String(f.get("doc_no_pattern") || PATTERNS[0]),
       address: f.get("address") || null,
       contact_person: f.get("contact_person") || null,
       contact_phone: f.get("contact_phone") || null,
@@ -77,7 +81,12 @@ export default function NewProject() {
           <div>
             <label className="label">Document number prefix</label>
             <input name="doc_prefix" className="input uppercase" maxLength={8} placeholder={name ? companyPrefix(name) : "e.g. SE"} />
-            <p className="mt-1 text-xs text-gray-500">Doc numbers look like {(name ? companyPrefix(name) : "SE")}/2.1.1/SOP.</p>
+          </div>
+          <div>
+            <label className="label">Document number style</label>
+            <select name="doc_no_pattern" className="input" defaultValue={PATTERNS[0]}>
+              {PATTERNS.map((p) => <option key={p} value={p}>{sample(p, name ? companyPrefix(name) : "SE")}</option>)}
+            </select>
           </div>
           <div className="sm:col-span-2"><label className="label">Factory address</label><textarea name="address" className="input" rows={2} /></div>
           <div><label className="label">Contact person</label><input name="contact_person" className="input" /></div>

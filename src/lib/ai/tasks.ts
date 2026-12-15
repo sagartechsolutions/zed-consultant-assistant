@@ -145,6 +145,7 @@ export async function generateDocument(input: {
   instructions?: string;
   referenceText?: string;
   avoidSentences?: string[];
+  subject?: string;
 }): Promise<{ content: DocumentContent; usage: UsageRecord }> {
   const dt = docTypeById(input.docTypeId);
   if (!dt) throw new Error(`Unknown document type ${input.docTypeId}`);
@@ -153,7 +154,8 @@ export async function generateDocument(input: {
   const model = MODEL_DRAFT;
 
   const parts = [
-    `Write: ${dt.title} (document ${dt.ref})`,
+    `Write: ${dt.title}${input.subject ? ` for ${input.subject}` : ""} (document ${dt.ref})`,
+    input.subject ? `This document covers only ${input.subject} at this company. Use what is typical and safe for it, and leave blanks for details not given (make, model, settings).` : "",
     param ? `ZED parameter: ${param.no}. ${param.name}` : `Milestone document (${dt.milestones.join("/")})`,
     req ? `Requirement ${req.no}: ${req.text}. Assessor looks for: ${req.evidence.join("; ")}.` : "",
     `It must cover:\n${dt.mustInclude.map((m) => `- ${m}`).join("\n")}`,

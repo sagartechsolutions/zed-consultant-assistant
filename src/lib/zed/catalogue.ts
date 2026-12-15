@@ -230,11 +230,15 @@ export interface DocType {
   orientation: Orientation;
   /** What the document must contain to satisfy the assessor. Sent to the AI. */
   mustInclude: string[];
+  /** Made once per machine, process or area; the consultant lists the items. */
+  perItem?: PerItem;
 }
+
+export interface PerItem { kind: "machine" | "process" | "area"; profileKey?: "machines" | "processes" }
 
 const PARAM_BY_NO = new Map(PARAMETERS.map((x) => [x.no, x.id]));
 
-interface Opts { milestones?: Milestone[]; landscape?: boolean }
+interface Opts { milestones?: Milestone[]; landscape?: boolean; perItem?: PerItem }
 
 /** Parameter document. ref "2.1.1" gives parameter 2, requirement 2.1. */
 function d(ref: string, code: string, id: string, title: string, kind: DocKind, mustInclude: string[], opts: Opts = {}): DocType {
@@ -245,6 +249,7 @@ function d(ref: string, code: string, id: string, title: string, kind: DocKind, 
     requirement: `${p}.${q}`,
     milestones: opts.milestones ?? ["M2"],
     orientation: opts.landscape ? "landscape" : "portrait",
+    ...(opts.perItem ? { perItem: opts.perItem } : {}),
   };
 }
 
@@ -295,6 +300,10 @@ export const DOC_TYPES: DocType[] = [
     ["Table: applicable law/licence, authority, requirement, status, validity/renewal date, responsibility", "Review frequency"], { landscape: true }),
   d("1.3.3", "SMR", "review-calendar", "Senior Management Review Calendar", "register",
     ["Table: review item per ZED parameter in scope (safety, delivery, quality, swachh audit results, HR, DWM, product safety, material, energy, environment, measurement and the Gold parameters if applicable), reviewed by, frequency, and Jan–Dec plan/actual columns", "Note that minutes of each review are kept"], { landscape: true }),
+  d("1.3.6", "AUD", "audit-plan", "Annual Audit and Management Review Plan", "register",
+    ["Table: sr no, audit/review activity (5S/housekeeping audit, safety audit, mock drill, internal quality audit, energy audit, environment audit, management review meeting), frequency, and one column per month of the year marked P (plan) for the months it falls in", "Note that actual dates are recorded as A when done"], { landscape: true }),
+  d("1.3.7", "ZDS", "deliverables-scorecard", "ZED Deliverables Scorecard", "register",
+    ["Table: parameter, requirement no, deliverable (document/record/display), responsibility, target date, status (Done/In progress/Pending), remarks", "One row per deliverable of the target level"], { landscape: true }),
   d("1.3.4", "SOP", "mrm-sop", "SOP for Management Review Meeting", "text",
     ["Purpose, scope, responsibility", "Frequency, chair and members", "Inputs (ZED scorecard, audits, customer feedback, CAPA status, resources) and outputs (decisions, actions)", "Minutes and follow-up"]),
   d("1.3.5", "MOM", "mrm", "Management Review Meeting Minutes", "text",
@@ -308,7 +317,8 @@ export const DOC_TYPES: DocType[] = [
   d("2.2.1", "CHK", "restroom-checksheet", "Toilet and Restroom Cleaning Checksheet", "register",
     ["Monthly grid: date rows, checkpoints (floor, WC/urinal, wash basin, water, soap, dustbin, odour), cleaned by, checked by"], { landscape: true }),
   d("2.2.2", "REC", "housekeeping-record", "Housekeeping Record", "register",
-    ["Table: area, activity, frequency, responsible, daily status columns, checked by", "Areas from this company's layout"], { landscape: true }),
+    ["Monthly grid for this zone: checkpoints (floor, machines, tools in place, gangways clear, scrap bins, lighting) as rows, days 1–31 as columns, cleaned by and checked by rows", "Zone name and the machines/areas it contains"], { landscape: true, perItem: { kind: "area" } }),
+  d("2.3.2", "TRG", "swachh-training", "5S, Cleanliness and Hygiene Training Agenda and Record", "register", trainingInclude("5S, cleanliness and hygiene")),
   d("2.3.1", "COM", "swachh-communication", "Cleanliness Posters and Supplier Communication", "text",
     ["Text for 3–4 short cleanliness and hygiene posters with where each is displayed", "Email to suppliers asking them to keep cleanliness and hygiene in their premises and in material supplied"]),
   d("2.4.1", "SOP", "swachh-audit-sop", "SOP for Internal Cleanliness Audit", "text",
@@ -330,6 +340,8 @@ export const DOC_TYPES: DocType[] = [
     ["Table: employee/role, safety KPI (PPE compliance, near-miss reporting, training attendance, housekeeping, accidents), target, monthly status", "How KPIs feed appraisal"], { landscape: true }),
   d("3.4.1", "LOG", "near-miss-log", "Near-Miss and Incident Logsheet", "register",
     ["Table: date, time, location, description, type (near-miss/first aid/lost time), people involved, immediate action, root cause, CAPA ref, status"], { landscape: true }),
+  d("3.4.5", "MDP", "mock-drill-procedure", "Mock Drill Procedure and Periodic Schedule", "text",
+    ["Purpose, scope (employees and contract workers)", "Emergencies covered for this plant (fire, electrical, injury, others that apply)", "Conducting, timing, evacuation and assembly point, observation and corrective action", "Yearly schedule table: drill type, month, participants, responsibility"]),
   d("3.4.2", "RPT", "mock-drill", "Mock Drill Report", "text",
     ["Type of drill, date, scenario, participants including contract workers", "Sequence of events and response time", "Observations, gaps and corrective actions"], { milestones: ["M2", "M3"] }),
   capa("3.4.3", "Safety"),
@@ -340,6 +352,9 @@ export const DOC_TYPES: DocType[] = [
   d("4.1.1", "OTIF", "delivery-register", "Timely Delivery Sheet (OTIF)", "register",
     ["Table: PO/order no, customer, product, ordered qty, committed date, dispatched qty, actual date, on time (Y/N), in full (Y/N), reason for delay", "Monthly OTIF % formula and target"], { landscape: true }),
 
+  d("4.1.2", "SOP", "delivery-sop", "SOP for Measuring and Monitoring Adherence to Delivery Contracts", "text",
+    ["Purpose, scope, responsibility by role", "Order review and delivery commitment", "Planning and follow-up of production and outsourced work", "Recording dispatch, OTIF calculation, reasons for delay and corrective action", "Monthly review"]),
+
   // ---------- 5 Quality ----------
   d("5.1.1", "POL", "quality-policy", "Quality Policy", "text",
     ["Scope line", "Commitments: customer and statutory requirements, quality objectives, supplier relations, on-time delivery, competence and safe workplace, continual improvement", "Signed for the company"]),
@@ -347,6 +362,12 @@ export const DOC_TYPES: DocType[] = [
     ["Table per product: characteristic, specification/tolerance, test/inspection method, instrument, frequency, stage, record"], { landscape: true }),
   d("5.2.2", "QMS", "quality-monitoring", "Quality Monitoring Sheet", "register",
     ["Table: date, product, batch/lot, quantity produced, inspected, accepted, rejected, rework, defect type, remarks", "Monthly rejection % summary"], { landscape: true }),
+  d("5.2.3", "SOP", "product-quality-sop", "SOP for Product Quality", "text",
+    ["Purpose, scope (products), responsibility", "Incoming, in-process and final inspection stages with methods and records", "Non-conforming product: identification, segregation, disposal"]),
+  d("5.2.4", "SOP", "process-quality-sop", "SOP for Process Quality", "text",
+    ["Purpose, scope (processes), responsibility", "First-piece approval, in-process checks, set-up and tool change checks", "Reaction to out-of-control results"]),
+  d("5.2.5", "PCP", "control-plan", "Process Control Plan", "register",
+    ["Table: sr no, process/operation (from order review to dispatch), key control parameter, control/acceptance criteria, method/equipment, frequency, responsibility, record"], { landscape: true }),
   d("5.3.1", "TRG", "quality-training", "Training Agenda and Effectiveness Record (Quality)", "register", trainingInclude("quality management")),
   d("5.4.1", "SOP", "quality-audit-sop", "SOP for Internal Audit (Quality Management)", "text",
     ["Purpose, scope (all processes), responsibility", "Audit frequency and annual plan", "Preparation, conducting, recording, NC grading, CAPA and closure"]),
@@ -388,8 +409,12 @@ export const DOC_TYPES: DocType[] = [
     ["Table: instrument, id, range, least count, calibration frequency, last date, due date, agency"], { landscape: true }),
   d("8.1.3", "LST", "machine-list", "Machine and Equipment List", "register",
     ["Table: machine id, name, make, capacity, location, criticality"]),
-  d("8.2.1", "RPT", "pm-report", "Preventive Maintenance Checklist and Report", "register",
-    ["Per machine: checkpoint, standard, status, remarks, done by, verified by"], { milestones: ["M2", "M3"] }),
+  d("8.1.4", "SOP", "maintenance-sop", "SOP for Maintenance", "text",
+    ["Purpose, scope (machines and utilities), responsibility", "Daily checks by operators, preventive maintenance as per plan, breakdown handling", "Spares, records, MTTR/MTBF calculation and review"]),
+  d("8.2.1", "CHK", "pm-report", "Maintenance Checksheet", "register",
+    ["Monthly checksheet for this machine: 6–10 machine-specific checkpoints as rows, days 1–31 as columns, operator signature row", "Machine name, id and month in the header lines"], { landscape: true, perItem: { kind: "machine", profileKey: "machines" } }),
+  d("8.2.2", "HC", "history-card", "Machine Maintenance History Card", "register",
+    ["Machine details table: name, id, make, model, capacity, location, installation date, critical (Y/N), application; unknown values as blanks to verify", "History table: sr, date, type (preventive/breakdown), problem/observation, action taken, spare replaced, technician, status"], { perItem: { kind: "machine", profileKey: "machines" } }),
   capa("8.3.1", "Maintenance"),
   d("8.4.1", "BD", "breakdown-register", "Breakdown Register with MTTR and MTBF", "register",
     ["Table: date, machine, problem, start, end, downtime, root cause, action", "MTTR and MTBF formulas and monthly trend table"], { landscape: true }),
@@ -401,6 +426,8 @@ export const DOC_TYPES: DocType[] = [
     ["Table: process, critical (Y/N), parameter, specification, monitoring method, frequency, reaction plan"], { landscape: true }),
   d("9.2.1", "SOP", "process-sop", "SOP for Control of Critical and Non-critical Processes", "text",
     ["Purpose, scope, responsibility", "Step-by-step control for each process in the flow", "Safety and quality points", "Records"]),
+  d("9.2.2", "SOP", "process-sop-item", "Standard Operating Procedure", "text",
+    ["SOP for this one process: purpose, responsibility, numbered procedure from job/drawing check through machine set-up, operation, first-piece and in-process checks, to unloading and cleaning", "Safety precautions and PPE for this process", "Quality checks and records"], { perItem: { kind: "process", profileKey: "processes" } }),
   d("9.3.1", "LOG", "critical-process-log", "Critical Process Monitoring Log", "register",
     ["Table: date, shift, process, parameter, standard, observed, OK/NOT OK, action, sign"], { landscape: true }),
   capa("9.4.1", "Process Control"),
@@ -432,6 +459,8 @@ export const DOC_TYPES: DocType[] = [
     ["Commitment to efficient energy use, targets, monitoring, awareness and renewable energy", "Signed for the company"]),
   d("12.1.2", "ESC", "energy-scorecard", "Energy Scorecard", "register",
     ["Table: energy source, unit, baseline, target, monthly consumption and specific consumption per unit of production, remarks", "Major energy users list"], { landscape: true }),
+  d("12.1.3", "SOP", "energy-sop", "SOP for Energy Management", "text",
+    ["Purpose, scope (energy sources and major users), responsibility", "Monthly reading and recording, baseline and targets, deviation analysis and action", "Energy saving practices for this plant"]),
   d("12.3.1", "TRG", "energy-training", "Energy Management Training Agenda and Record", "register", trainingInclude("energy management")),
   d("12.4.1", "SOP", "energy-audit-sop", "SOP for Internal Audit (Energy Management)", "text",
     ["Purpose, scope (energy users), responsibility", "Audit planning at least every six months", "Conducting, recording, grading findings, CAPA"]),
@@ -504,6 +533,23 @@ export const DOC_TYPES: DocType[] = [
   m("M3.1", "RDY", "readiness-checklist", "Certification Readiness Checklist", "register",
     ["Table: requirement no, requirement, evidence available (Y/N), document reference, remarks"], ["M3"], true),
 ];
+
+/**
+ * Silver is numbered differently from Gold on the portal for parameters 3, 11, 12 and 13,
+ * so documents for a Silver unit carry the Silver requirement number.
+ */
+const SILVER_REF: Record<string, string> = {
+  "mock-drill-procedure": "3.2.5", "safety-kpi": "3.3.1", "near-miss-log": "3.3.2", "mock-drill": "3.3.3",
+  "capa-3": "3.3.4", "safety-audit": "3.3.5",
+  "stock-levels": "11.1.2", "inventory-control": "11.2.1", "timely-availability-sop": "11.3.1",
+  "storage-contamination-sop": "11.3.2", "capa-11": "11.4.1",
+  "energy-training": "12.2.1", "energy-audit-sop": "12.3.1", "energy-audit-checksheet": "12.3.2", "capa-12": "12.4.1",
+  "capa-13": "13.2.1", "environment-training": "13.3.1", "environment-audit-sop": "13.4.1", "environment-audit-checksheet": "13.4.2",
+};
+
+export function refFor(dt: DocType, level: Level): string {
+  return level === "silver" ? SILVER_REF[dt.id] ?? dt.ref : dt.ref;
+}
 
 export const docTypeById = (id: string) => DOC_TYPES.find((x) => x.id === id);
 export const parameterById = (id: string) => PARAMETERS.find((x) => x.id === id);

@@ -256,12 +256,20 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
   const [length, setLength] = useState(project.default_length);
   const [instructions, setInstructions] = useState("");
   const [refs, setRefs] = useState<Record<string, string>>({});
+  const [items, setItems] = useState<Record<string, string>>(() => Object.fromEntries(types.filter((t) => t.perItem).map((t) => {
+    const fromProfile = t.perItem?.profileKey ? project.profile?.[t.perItem.profileKey] : undefined;
+    return [t.id, Array.isArray(fromProfile) ? fromProfile.map(String).join("\n") : ""];
+  })));
   const [progress, setProgress] = useState<{ done: number; total: number; current?: string; log: string[] } | null>(null);
 
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   async function run() {
-    const list = types.filter((t) => picked.has(t.id));
+    const list = types.filter((t) => picked.has(t.id)).flatMap((t) => {
+      if (!t.perItem) return [{ ...t, subject: undefined as string | undefined }];
+      return (items[t.id] ?? "").split("\n").map((x) => x.trim()).filter(Boolean)
+        .map((subject) => ({ ...t, title: `${t.title} – ${subject}`, subject }));
+    });
     const log: string[] = [];
     setProgress({ done: 0, total: list.length, log });
     for (let i = 0; i < list.length; i++) {
@@ -270,7 +278,7 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
       try {
         const res = await fetch(`/api/projects/${project.id}/generate`, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ docTypeId: t.id, milestone, length, instructions: instructions || undefined, referenceDocumentId: refs[t.id] || undefined }),
+          body: JSON.stringify({ docTypeId: t.id, milestone, length, instructions: instructions || undefined, referenceDocumentId: refs[t.id] || undefined, subject: t.subject }),
         });
         const j = await res.json();
         if (!res.ok) throw new Error(j.error);
@@ -311,6 +319,14 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
                           <span><span className="mr-2 font-mono text-xs text-gray-400">{t.ref}</span>{t.title}</span>
                           {have.has(t.id) && <span className="chip bg-gray-100 text-gray-600">exists</span>}
                         </label>
+                        {picked.has(t.id) && t.perItem && (
+                          <div className="w-full pl-6">
+                            <textarea className="input min-h-16 py-1.5 text-sm" value={items[t.id] ?? ""}
+                              onChange={(e) => setItems({ ...items, [t.id]: e.target.value })}
+                              placeholder={`One ${t.perItem.kind} per line, e.g. ${t.perItem.kind === "machine" ? "CNC lathe 1" : t.perItem.kind === "process" ? "Laser cutting" : "Zone 1 – machining"}`} />
+                            <p className="text-xs text-gray-500">One document per {t.perItem.kind}: {(items[t.id] ?? "").split("\n").filter((x) => x.trim()).length}</p>
+                          </div>
+                        )}
                         {picked.has(t.id) && refOptions.length > 0 && (
                           <select className="rounded-md border border-gray-300 px-2 py-1 text-xs" value={refs[t.id] ?? ""} onChange={(e) => setRefs({ ...refs, [t.id]: e.target.value })}>
                             <option value="">Create new</option>
