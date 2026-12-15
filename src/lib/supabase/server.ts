@@ -24,10 +24,10 @@ export const supabaseServer = cache(async () => {
   );
 });
 
-export type Role = "consultant" | "admin" | "msme";
+export type Role = "consultant" | "sme" | "admin";
 export interface Me {
   id: string; full_name: string; email: string | null; organisation: string; phone: string;
-  role: Role; is_active: boolean; is_owner: boolean; must_change_password: boolean;
+  login_id: string | null; role: Role; is_active: boolean; is_owner: boolean; must_change_password: boolean;
 }
 
 /**
@@ -40,7 +40,7 @@ export const getMe = cache(async (): Promise<{ supabase: Awaited<ReturnType<type
   const uid = data?.claims?.sub;
   if (!uid) return { supabase, me: null };
   const { data: me } = await supabase.from("consultants")
-    .select("id, full_name, email, organisation, phone, role, is_active, is_owner, must_change_password")
+    .select("id, full_name, email, organisation, phone, login_id, role, is_active, is_owner, must_change_password")
     .eq("id", uid).maybeSingle();
   return { supabase, me: (me as Me | null) };
 });

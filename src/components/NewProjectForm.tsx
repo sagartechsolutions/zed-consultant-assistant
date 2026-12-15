@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { SECTORS } from "@/lib/zed/sectors";
 import { companyPrefix } from "@/lib/zed/prefix";
-import { AeZedImport, type AeZedImportResult } from "@/components/AeZedImport";
+import { AeZedImport, aezedAddress, type AeZedImportResult } from "@/components/AeZedImport";
 
 const PATTERNS = ["{PREFIX}/{PP}/{CODE}/{REF}", "{PREFIX}/{REF}/{CODE}", "{PREFIX}-ZED-{REF}-{CODE}"];
 const sample = (p: string, prefix: string) => p.replace("{PREFIX}", prefix).replace("{PP}", "03").replace("{CODE}", "HIRA").replace("{REF}", "3.2.1");
 
-export function NewProjectForm() {
+export function NewProjectForm({ leads }: { leads: { id: string; name: string; role: "consultant" | "sme" }[] | null }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -17,7 +17,7 @@ export function NewProjectForm() {
   const [imported, setImported] = useState<AeZedImportResult | null>(null);
   const m = imported?.msme;
   const size = m?.msme_category?.toLowerCase().match(/micro|small|medium/)?.[0] ?? "";
-  const fullAddress = m ? [m.address, m.city, m.district, m.state, m.pincode].filter((x, i, a) => x && !a.slice(0, i).some((y) => y && String(y).toLowerCase().includes(String(x).toLowerCase()))).join(", ") : "";
+  const fullAddress = m ? aezedAddress(m) : "";
 
   function onImport(r: AeZedImportResult) {
     setImported(r);
@@ -30,8 +30,10 @@ export function NewProjectForm() {
     const f = new FormData(e.currentTarget);
     const sb = supabaseBrowser();
     const { data: u } = await sb.auth.getUser();
+    const owner = leads ? String(f.get("owner_id") || "") : u.user?.id;
+    if (!owner) { setBusy(false); return setErr("Choose the consultant or SME who will lead this MSME."); }
     const { data, error } = await sb.from("projects").insert({
-      owner_id: u.user?.id,
+      owner_id: owner,
       msme_name: String(f.get("msme_name")).trim(),
       udyam_number: f.get("udyam_number") || null,
       zed_id: f.get("zed_id") || null,
@@ -69,6 +71,15 @@ export function NewProjectForm() {
           </p>
         )}
         <form key={m?.id ?? "blank"} onSubmit={submit} className="card grid gap-4 p-5 sm:grid-cols-2">
+          {leads && (
+            <div className="sm:col-span-2">
+              <label className="label">Lead consultant or SME *</label>
+              <select name="owner_id" className="input" required defaultValue="">
+                <option value="" disabled>{leads.length ? "Choose who will work on this MSME" : "Create a consultant or SME login first"}</option>
+                {leads.map((l) => <option key={l.id} value={l.id}>{l.name}{l.role === "sme" ? " (SME)" : ""}</option>)}
+              </select>
+            </div>
+          )}
           <div className="sm:col-span-2"><label className="label">MSME name *</label><input name="msme_name" className="input" required value={name} onChange={(e) => setName(e.target.value)} /></div>
           <div><label className="label">Udyam registration number</label><input name="udyam_number" className="input" defaultValue={m?.udyam_no ?? ""} placeholder="UDYAM-MH-00-0000000" /></div>
           <div><label className="label">ZED ID</label><input name="zed_id" className="input" defaultValue={m?.zed_id ?? ""} /></div>

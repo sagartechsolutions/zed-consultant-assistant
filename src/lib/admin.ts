@@ -1,10 +1,18 @@
 import { redirect } from "next/navigation";
-import { requireMe } from "@/lib/supabase/server";
+import { HttpError, getMe, requireMe } from "@/lib/supabase/server";
 
 /** For admin pages: the signed-in admin, or back to the home page. */
 export async function requireAdmin() {
   const { supabase, me } = await requireMe();
   if (me.role !== "admin" || !me.is_active) redirect("/");
+  return { supabase, me };
+}
+
+/** For admin API routes: the signed-in admin, or a 403 error. */
+export async function requireAdminApi() {
+  const { supabase, me } = await getMe();
+  if (!me) throw new HttpError(401, "Please sign in again.");
+  if (me.role !== "admin" || !me.is_active) throw new HttpError(403, "Only an admin can download this.");
   return { supabase, me };
 }
 

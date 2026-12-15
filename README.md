@@ -10,12 +10,14 @@ across companies, and kept under the consultant's control until finalized.
 
 - Nobody can sign up. The database refuses any account that the admin did not create
   (`handle_new_user` in `0008_accounts_msme_formats.sql`).
-- **Main admin** (one account, `is_owner`): everything, and the only one who can make or remove admins.
-- **Admin**: sees every MSME, creates consultant and MSME logins, resets passwords, switches logins off, allots MSMEs.
-- **Consultant**: works on the MSMEs they lead or are added to.
-- **MSME login**: the company's own login. It is linked to one or more company projects and can be on a project
-  with several consultants. It can fill the profile, questionnaire and employees, and prepare and edit drafts;
-  only a consultant can finalize.
+- **Main admin** (one account, `is_owner`): admin only, never a consultant. Everything, and the only one who can make or remove admins.
+- **Admin**: sees every MSME, document and format; creates consultant and SME logins, resets passwords, switches logins off,
+  imports companies from AE ZED in bulk and allots them, edits any saved format, downloads all documents
+  (one ZIP, MSME / milestone / parameter) and a full data backup (Admin > Backup and downloads).
+- **Consultant** and **SME**: the same access and functions, only the label differs. They work on the MSMEs they lead
+  or are added to, and can finalize documents.
+- A login can have an optional **login ID** (3 to 30 letters, numbers, `.`, `-`, `_`) to sign in with instead of the email.
+  The `login-with-id` edge function (JWT check off) looks the ID up and checks the password with the auth server.
 - Logins are created in **Admin > Logins** through the `admin-users` edge function (deployed with JWT check off;
   the function checks the caller itself). New logins get a temporary password and must set their own at first sign-in.
   Automatic emails need the edge function secrets `RESEND_API_KEY` and `MAIL_FROM`; without them the admin
@@ -100,9 +102,10 @@ across companies, and kept under the consultant's control until finalized.
 - `src/lib/zed/sectors.ts`: sector items from the official ZED guidance documents for NIC divisions 10–33.
   Set the sector on a project to steer documents towards what assessors in that sector check.
 - Document numbers follow `PREFIX/ref/CODE`, e.g. `SE/3.2.1/HIRA`. Registers print landscape; High/Medium/Low cells are coloured.
-- Run the migrations in order, `0001` to `0008`. Before `0008`, run
+- Run the migrations in order, `0001` to `0011`. Before `0008`, run
   `select set_config('app.owner_email', '<main admin email>', false);` in the same session to choose the main admin
-  (otherwise the earliest admin becomes the main admin). Then deploy `supabase/functions/admin-users`.
+  (otherwise the earliest admin becomes the main admin). Then deploy `supabase/functions/admin-users` and
+  `supabase/functions/login-with-id`, both with the JWT check off.
 - Hosting: Vercel, region `bom1` (Mumbai) in `vercel.json`, next to the Supabase project in ap-south-1.
 - M1 has no documents: consultants enter observations per parameter and the AI polishes them into portal text. Documents are generated for M2 and M3 only.
 

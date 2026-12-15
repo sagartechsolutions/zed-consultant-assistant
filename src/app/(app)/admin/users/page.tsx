@@ -9,7 +9,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   const { supabase, me } = await requireAdmin();
   const sp = await searchParams;
   const [{ data: people }, { data: projects }, { data: members }] = await Promise.all([
-    supabase.from("consultants").select("id, full_name, email, phone, organisation, role, is_active, is_owner, created_at").order("created_at"),
+    supabase.from("consultants").select("id, full_name, email, login_id, phone, organisation, role, is_active, is_owner, created_at").order("created_at"),
     supabase.from("projects").select("id, msme_name, owner_id").order("msme_name"),
     supabase.from("project_members").select("project_id, consultant_id"),
   ]);
@@ -29,7 +29,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
         <div>
           <p className="eyebrow">Admin</p>
           <h1 className="text-2xl font-bold sm:text-3xl">Logins</h1>
-          <p className="mt-1 text-sm text-slate-500">Create logins for consultants and MSMEs, send their password, and switch off anyone who has left.</p>
+          <p className="mt-1 text-sm text-slate-500">Create logins for consultants and SMEs, send their password, and switch off anyone who has left.</p>
         </div>
         <AdminNav />
         <AdminUsers rows={rows} projects={(projects ?? []).map((p) => ({ id: p.id, msme_name: p.msme_name }))}

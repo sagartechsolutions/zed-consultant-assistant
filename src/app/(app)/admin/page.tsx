@@ -43,10 +43,10 @@ export default async function AdminOverview() {
 
   const docs = (projects ?? []).flatMap((p) => (p.documents ?? []) as { status: string; format_template_id: string | null }[]);
   const reused = docs.filter((d) => d.format_template_id).length;
-  const roles = { admin: 0, consultant: 0, msme: 0, off: 0 };
+  const roles = { admin: 0, consultant: 0, sme: 0, off: 0 };
   for (const p of people ?? []) {
     if (!p.is_active) roles.off++;
-    else roles[p.role as "admin" | "consultant" | "msme"]++;
+    else roles[p.role as "admin" | "consultant" | "sme"]++;
   }
 
   return (
@@ -60,8 +60,8 @@ export default async function AdminOverview() {
         <AdminNav />
 
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tile icon="users" label="Active logins" value={String(roles.admin + roles.consultant + roles.msme)}
-            sub={`${roles.consultant} consultants · ${roles.msme} MSME${roles.off ? ` · ${roles.off} off` : ""}`} href="/admin/users" />
+          <Tile icon="users" label="Active logins" value={String(roles.admin + roles.consultant + roles.sme)}
+            sub={`${roles.consultant} consultants · ${roles.sme} SME${roles.off ? ` · ${roles.off} off` : ""}`} href="/admin/users" />
           <Tile icon="building" label="MSMEs" value={String(projects?.length ?? 0)} sub="All consultants" href="/admin/msmes" />
           <Tile icon="lock" label="Final documents" value={String(docs.filter((d) => d.status === "final").length)}
             sub={`${docs.filter((d) => d.status === "draft").length} drafts`} />

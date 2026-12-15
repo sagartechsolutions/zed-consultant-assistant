@@ -13,7 +13,28 @@ export default function LoginPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setMsg(null);
-    const { error } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim(), password });
+    const id = email.trim();
+    const sb = supabaseBrowser();
+    if (!id.includes("@")) {
+      // A login ID: the server finds the account and checks the password, then hands back the session.
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/login-with-id`, {
+          method: "POST",
+          headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, "Content-Type": "application/json" },
+          body: JSON.stringify({ login_id: id, password }),
+        });
+        const r = await res.json().catch(() => ({}));
+        if (!res.ok || !r.access_token) { setBusy(false); return setMsg(r.error || "Login ID or password is not correct."); }
+        const { error } = await sb.auth.setSession({ access_token: r.access_token, refresh_token: r.refresh_token });
+        if (error) { setBusy(false); return setMsg(error.message); }
+      } catch {
+        setBusy(false);
+        return setMsg("No internet connection. Please try again.");
+      }
+      window.location.href = "/";
+      return;
+    }
+    const { error } = await sb.auth.signInWithPassword({ email: id, password });
     if (error) {
       setBusy(false);
       return setMsg(/invalid/i.test(error.message) ? "Email or password is not correct." : /banned/i.test(error.message) ? "This login is switched off. Please contact your admin." : error.message);
@@ -52,8 +73,8 @@ export default function LoginPage() {
             <p className="mt-1 text-sm text-slate-500">Use the login your admin gave you.</p>
           </div>
           <div>
-            <label className="label" htmlFor="email">Email</label>
-            <input id="email" className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <label className="label" htmlFor="email">Email or login ID</label>
+            <input id="email" className="input" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div>
             <label className="label" htmlFor="pw">Password</label>

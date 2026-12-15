@@ -29,7 +29,7 @@ export interface DocRow {
   id: string; doc_type: string; milestone: Milestone; parameter: string | null; title: string; subject?: string | null;
   status: "draft" | "final" | "archived"; archive_label: string | null; updated_at: string; version: number;
 }
-export interface TeamRow { id: string; name: string; role: "lead" | "consultant" | "msme" }
+export interface TeamRow { id: string; name: string; role: "lead" | "consultant" | "sme" }
 
 const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: "profile", label: "Company", icon: "building" },
@@ -45,12 +45,12 @@ const TABS: { id: string; label: string; icon: IconName }[] = [
 export function ProjectWorkspace({ project, documents, references, templates, answers, team, tokens, me, initialTab, initialPrepare, initialMilestone }: {
   project: ProjectRow; documents: DocRow[]; references: RefRow[]; templates: TemplateRow[];
   answers: Record<number, Record<string, string>>; team: TeamRow[]; tokens: number;
-  me: { id: string; role: "consultant" | "admin" | "msme" }; initialTab?: string; initialPrepare?: string; initialMilestone?: Milestone;
+  me: { id: string; role: "consultant" | "sme" | "admin" }; initialTab?: string; initialPrepare?: string; initialMilestone?: Milestone;
 }) {
   const [tab, setTab] = useState(() => TABS.some((t) => t.id === initialTab) ? initialTab! : project.understanding_confirmed_at ? "documents" : "profile");
   const archived = documents.filter((d) => d.status === "archived");
   const sector = SECTORS.find((x) => x.division === project.nic_division);
-  const staff = me.role !== "msme";
+  const staff = true;
   const go = (id: string) => { setTab(id); window.history.replaceState(null, "", `?tab=${id}`); };
 
   return (
@@ -69,7 +69,7 @@ export function ProjectWorkspace({ project, documents, references, templates, an
         </div>
         <div className="flex items-center gap-3">
           <div className="flex -space-x-2">
-            {team.slice(0, 5).map((t) => <span key={t.id} title={`${t.name} · ${t.role === "lead" ? "Lead consultant" : t.role === "msme" ? "MSME login" : "Consultant"}`}><Avatar name={t.name} className="h-8 w-8 text-xs ring-2 ring-white" /></span>)}
+            {team.slice(0, 5).map((t) => <span key={t.id} title={`${t.name} · ${t.role === "lead" ? "Lead" : t.role === "sme" ? "SME" : "Consultant"}`}><Avatar name={t.name} className="h-8 w-8 text-xs ring-2 ring-white" /></span>)}
           </div>
           {staff && <span className="hidden text-xs text-slate-500 sm:inline" title="AI tokens used for this MSME">{tokens.toLocaleString("en-IN")} tokens</span>}
         </div>

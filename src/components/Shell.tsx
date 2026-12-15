@@ -11,15 +11,15 @@ type Nav = { href: string; label: string; icon: IconName; match?: (p: string) =>
 
 function navFor(me: Me): Nav[] {
   const items: Nav[] = [
-    { href: "/", label: me.role === "msme" ? "My company" : "MSMEs", icon: "building", match: (p) => p === "/" || p.startsWith("/projects") },
+    { href: "/", label: me.role === "admin" ? "All MSMEs" : "MSMEs", icon: "building", match: (p) => p === "/" || p.startsWith("/projects") },
+    { href: "/formats", label: me.role === "admin" ? "Formats" : "My formats", icon: "layers" },
   ];
-  if (me.role !== "msme") items.push({ href: "/formats", label: "My formats", icon: "layers" });
   if (me.role === "admin") items.push({ href: "/admin", label: "Admin", icon: "shield" });
   items.push({ href: "/account", label: "Account", icon: "user" });
   return items;
 }
 
-const ROLE_LABEL = { admin: "Admin", consultant: "Consultant", msme: "MSME" } as const;
+const ROLE_LABEL = { admin: "Admin", consultant: "Consultant", sme: "SME" } as const;
 
 export async function signOut() {
   await supabaseBrowser().auth.signOut();

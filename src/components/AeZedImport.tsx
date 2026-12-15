@@ -12,7 +12,7 @@ const URL_ = process.env.NEXT_PUBLIC_AEZED_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_AEZED_SUPABASE_PUBLISHABLE_KEY;
 
 // Columns read from AE ZED. Portal passwords and similar fields are never read.
-const COLS = "id, msme_name, unit_name, contact_person, mobile, email, udyam_no, zed_id, address, city, district, state, pincode, zed_level, msme_category, notes, project_start_date, project_status";
+export const AEZED_COLS = "id, msme_name, unit_name, contact_person, mobile, email, udyam_no, zed_id, address, city, district, state, pincode, zed_level, msme_category, notes, project_start_date, project_status";
 
 export interface AeZedMsme {
   id: string; msme_name: string; unit_name: string | null; contact_person: string | null; mobile: string | null; email: string | null;
@@ -22,8 +22,32 @@ export interface AeZedMsme {
 }
 export interface AeZedImportResult { msme: AeZedMsme; visitNotes: string[] }
 
+/** Address in one line, without repeating the city or state when the address already has it. */
+export function aezedAddress(m: AeZedMsme) {
+  return [m.address, m.city, m.district, m.state, m.pincode]
+    .filter((x, i, a) => x && !a.slice(0, i).some((y) => y && String(y).toLowerCase().includes(String(x).toLowerCase())))
+    .join(", ");
+}
+
+/** Visit notes per AE ZED MSME, oldest first, as short paragraphs for the company profile. */
+export async function aezedVisitNotes(sb: SupabaseClient, ids: string[]) {
+  const out = new Map<string, string[]>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data } = await sb.from("consultant_visits").select("msme_id, visit_no, visited_at, purpose, work_done, next_action")
+      .in("msme_id", ids.slice(i, i + 100)).order("visited_at", { ascending: true, nullsFirst: false }).limit(2000);
+    for (const v of data ?? []) {
+      const text = [v.purpose, v.work_done, v.next_action].filter(Boolean).join(". ").trim();
+      if (!text) continue;
+      const list = out.get(v.msme_id) ?? [];
+      if (list.length < 20) list.push(text);
+      out.set(v.msme_id, list);
+    }
+  }
+  return out;
+}
+
 let client: SupabaseClient | null = null;
-function aezed() {
+export function aezed() {
   if (!URL_ || !KEY) return null;
   client ??= createClient(URL_, KEY, { auth: { storageKey: "aezed-auth", persistSession: true } });
   return client;
@@ -49,7 +73,7 @@ export function AeZedImport({ onPick }: { onPick: (r: AeZedImportResult) => void
     if (!sb || !signedIn) return;
     let live = true;
     const t = setTimeout(async () => {
-      let query = sb.from("msmes").select(COLS).eq("is_archived", false).order("updated_at", { ascending: false }).limit(25);
+      let query = sb.from("msmes").select(AEZED_COLS).eq("is_archived", false).order("updated_at", { ascending: false }).limit(25);
       if (q.trim()) query = query.or(`msme_name.ilike.%${q.trim().replace(/[%,()]/g, "")}%,zed_id.ilike.%${q.trim().replace(/[%,()]/g, "")}%`);
       const { data, error } = await query;
       if (!live) return;

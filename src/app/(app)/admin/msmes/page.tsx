@@ -14,10 +14,10 @@ export default async function AdminMsmesPage({ searchParams }: PageProps<"/admin
     supabase.from("project_members").select("project_id, consultant_id, member_role"),
   ]);
 
-  const team = new Map<string, { id: string; role: "consultant" | "msme" }[]>();
+  const team = new Map<string, { id: string; role: "consultant" | "sme" }[]>();
   for (const m of members ?? []) {
     const list = team.get(m.project_id) ?? [];
-    list.push({ id: m.consultant_id, role: m.member_role as "consultant" | "msme" });
+    list.push({ id: m.consultant_id, role: m.member_role as "consultant" | "sme" });
     team.set(m.project_id, list);
   }
   const rows: MsmeRow[] = (projects ?? []).map((p) => {
@@ -39,7 +39,7 @@ export default async function AdminMsmesPage({ searchParams }: PageProps<"/admin
         <div>
           <p className="eyebrow">Admin</p>
           <h1 className="text-2xl font-bold sm:text-3xl">MSMEs and allotment</h1>
-          <p className="mt-1 text-sm text-slate-500">Choose the lead consultant for each MSME, add more consultants, and link the company&apos;s own MSME logins.</p>
+          <p className="mt-1 text-sm text-slate-500">Allot each MSME to a lead consultant or SME and add more people to its team. Tick several MSMEs to allot them at once.</p>
         </div>
         <AdminNav />
         <AdminMsmes rows={rows} people={persons} initialPerson={person} />

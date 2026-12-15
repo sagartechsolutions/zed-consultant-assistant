@@ -36,7 +36,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         references={(references ?? []).map((r) => ({ id: r.id, doc_type: r.doc_type, title: r.title, company: (r.projects as unknown as { msme_name: string }).msme_name }))}
         templates={templates ?? []}
         answers={Object.fromEntries((answers ?? []).map((a) => [a.parameter_no, a.answers as Record<string, string>]))}
-        team={[{ id: project.owner_id, name: name(project.owner_id), role: "lead" as const }, ...(members ?? []).map((m) => ({ id: m.consultant_id, name: name(m.consultant_id), role: m.member_role as "consultant" | "msme" }))]}
+        team={[{ id: project.owner_id, name: name(project.owner_id), role: "lead" as const }, ...(members ?? []).map((m) => ({ id: m.consultant_id, name: name(m.consultant_id), role: m.member_role as "consultant" | "sme" }))]}
         tokens={(usage ?? []).reduce((a, u) => a + u.input_tokens + u.output_tokens, 0)}
       />
     </>

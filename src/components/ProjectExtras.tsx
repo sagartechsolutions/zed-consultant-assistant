@@ -93,10 +93,10 @@ function ImageSlot({ projectId, kind, path, label, hint }: { projectId: string; 
 
 export function TeamPanel({ project, me, team }: {
   project: { id: string; owner_id: string }; me: { id: string; role: string };
-  team: { id: string; name: string; role: "lead" | "consultant" | "msme" }[];
+  team: { id: string; name: string; role: "lead" | "consultant" | "sme" }[];
 }) {
   const router = useRouter();
-  const canManage = me.role === "admin" || project.owner_id === me.id || team.some((t) => t.id === me.id && t.role === "consultant");
+  const canManage = me.role === "admin" || project.owner_id === me.id || team.some((t) => t.id === me.id);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -112,7 +112,7 @@ export function TeamPanel({ project, me, team }: {
 
   async function add() {
     setBusy(true); setMsg(null);
-    const { data, error } = await supabaseBrowser().rpc("add_project_member", { pid: project.id, member_email: email });
+    const { data, error } = await supabaseBrowser().rpc("add_project_member", { pid: project.id, member_email: email.trim() });
     setBusy(false);
     if (error) return setMsg({ ok: false, text: error.message });
     setMsg({ ok: true, text: `${data} can now open and work on this MSME.` });
@@ -126,15 +126,15 @@ export function TeamPanel({ project, me, team }: {
     router.refresh();
   }
 
-  const label = { lead: "Lead consultant", consultant: "Consultant", msme: "MSME login" } as const;
-  const tone = { lead: "bg-brand-50 text-brand-700", consultant: "bg-slate-100 text-slate-700", msme: "bg-accent-50 text-amber-800" } as const;
+  const label = { lead: "Lead", consultant: "Consultant", sme: "SME" } as const;
+  const tone = { lead: "bg-brand-50 text-brand-700", consultant: "bg-slate-100 text-slate-700", sme: "bg-accent-50 text-amber-800" } as const;
   return (
     <section className="card max-w-3xl space-y-5 p-5">
       <div>
         <h2 className="text-lg font-semibold">Who works on this MSME</h2>
         <p className="text-sm text-slate-500">
-          Consultants can prepare, edit and finalize. MSME logins can fill inputs, prepare and edit drafts; the consultant finalizes.
-          An MSME login can be linked to several consultants. New logins are created by the admin.
+          Consultants and SMEs on this MSME can fill inputs, prepare, edit and finalize documents.
+          A person can work on several MSMEs. New logins are created by the admin.
         </p>
       </div>
       <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl ring-1 ring-slate-200">
@@ -148,10 +148,10 @@ export function TeamPanel({ project, me, team }: {
       </ul>
       {canManage && (
         <div className="space-y-2">
-          <label className="label">Add a consultant or an MSME login by their sign-in email</label>
+          <label className="label">Add a consultant or SME by their sign-in email or login ID</label>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <input className="input flex-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
-            <button className="btn-primary" onClick={add} disabled={busy || !email.includes("@")}>{busy ? "Adding…" : "Add"}</button>
+            <input className="input flex-1" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com or login ID" />
+            <button className="btn-primary" onClick={add} disabled={busy || email.trim().length < 3}>{busy ? "Adding…" : "Add"}</button>
           </div>
           <p className="text-xs text-slate-500">No login yet? {me.role === "admin" ? <a className="font-semibold text-brand-700" href="/admin/users">Create it in Admin → Logins</a> : "Ask the admin to create it."}</p>
         </div>

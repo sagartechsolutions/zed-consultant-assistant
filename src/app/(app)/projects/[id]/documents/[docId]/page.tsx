@@ -22,7 +22,7 @@ export default async function DocumentPage({ params }: PageProps<"/projects/[id]
         doc={{ id: doc.id, title: doc.title, doc_type: doc.doc_type, length: doc.length, status: doc.status, archive_label: doc.archive_label, milestone: doc.milestone, version: doc.version, content: doc.content, style: doc.style, letterhead: doc.letterhead }}
         project={{ id: project.id, msme_name: project.msme_name, address: project.address, default_style: project.default_style, default_presentation: project.default_presentation, letterhead: project.letterhead, ...urls }}
         control={controlFor(doc, project)}
-        canFinalize={me.role !== "msme"}
+        canFinalize
         userId={me.id}
         savedFormat={fmt?.name ?? null}
       />

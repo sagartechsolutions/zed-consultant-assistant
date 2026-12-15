@@ -55,13 +55,13 @@ export function AccountForms({ me, first }: { me: Me; first: boolean }) {
         <form onSubmit={saveProfile} className="card space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">Profile</h2>
-            <span className="chip bg-brand-50 text-brand-700">{me.is_owner ? "Main admin" : me.role === "msme" ? "MSME login" : me.role === "admin" ? "Admin" : "Consultant"}</span>
+            <span className="chip bg-brand-50 text-brand-700">{me.is_owner ? "Main admin" : me.role === "sme" ? "SME" : me.role === "admin" ? "Admin" : "Consultant"}</span>
           </div>
-          <p className="text-sm text-slate-500">Sign-in email: <b>{me.email}</b>. Only an admin can change it.</p>
+          <p className="text-sm text-slate-500">Sign-in email: <b>{me.email}</b>{me.login_id ? <> · Login ID: <b>{me.login_id}</b></> : null}. Only an admin can change these.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><label className="label">Full name</label><input className="input" value={p.full_name} onChange={(e) => setP({ ...p, full_name: e.target.value })} /></div>
             <div><label className="label">Mobile</label><input className="input" inputMode="tel" value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value })} /></div>
-            <div className="sm:col-span-2"><label className="label">{me.role === "msme" ? "Company" : "Organisation"}</label><input className="input" value={p.organisation} onChange={(e) => setP({ ...p, organisation: e.target.value })} /></div>
+            <div className="sm:col-span-2"><label className="label">Organisation</label><input className="input" value={p.organisation} onChange={(e) => setP({ ...p, organisation: e.target.value })} /></div>
           </div>
           {note("profile")}
           <button className="btn-primary" disabled={busy}>Save profile</button>

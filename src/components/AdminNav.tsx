@@ -7,6 +7,8 @@ const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin", label: "Overview", icon: "chart" },
   { href: "/admin/users", label: "Logins", icon: "users" },
   { href: "/admin/msmes", label: "MSMEs and allotment", icon: "building" },
+  { href: "/admin/import", label: "Import from AE ZED", icon: "cloud" },
+  { href: "/admin/backup", label: "Backup and downloads", icon: "archive" },
 ];
 
 /** Tabs across the admin pages. */
