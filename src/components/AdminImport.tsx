@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { companyPrefix } from "@/lib/zed/prefix";
-import { AEZED_COLS, aezed, aezedAddress, aezedVisitNotes, type AeZedMsme } from "./AeZedImport";
+import { AEZED_COLS, AEZED_SEES_ALL, aezed, aezedAddress, aezedVisitNotes, isConsultancyClient, type AeZedMsme } from "./AeZedImport";
 import { Icon } from "./Icon";
 
 interface Worker { id: string; name: string; role: "consultant" | "sme" }
@@ -28,6 +28,8 @@ export function AdminImport({ workers, existing, myId }: { workers: Worker[]; ex
   const [level, setLevel] = useState("");
   const [status, setStatus] = useState("");
   const [hideAdded, setHideAdded] = useState(true);
+  const [scope, setScope] = useState<"clients" | "all">("clients");
+  const [who, setWho] = useState<{ email: string; role: string } | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [lead, setLead] = useState("");
   const [target, setTarget] = useState<"aezed" | "silver" | "gold">("aezed");
@@ -46,6 +48,12 @@ export function AdminImport({ workers, existing, myId }: { workers: Worker[]; ex
     if (!sb || !signedIn) return;
     let live = true;
     (async () => {
+      // Which AE ZED login is in use: AE ZED shows a consultant login only its own companies.
+      const { data: u } = await sb.auth.getUser();
+      if (u.user) {
+        const { data: prof } = await sb.from("profiles").select("role").eq("id", u.user.id).maybeSingle();
+        if (live) setWho({ email: u.user.email ?? "", role: String(prof?.role ?? "") });
+      }
       const list: AeZedMsme[] = [];
       for (let from = 0; from < 5000; from += 1000) {
         const { data, error } = await sb.from("msmes").select(AEZED_COLS).eq("is_archived", false).order("msme_name").range(from, from + 999);
@@ -70,7 +78,9 @@ export function AdminImport({ workers, existing, myId }: { workers: Worker[]; ex
 
   const statuses = useMemo(() => [...new Set((all ?? []).map((m) => m.project_status).filter(Boolean) as string[])].sort(), [all]);
   const levels = useMemo(() => [...new Set((all ?? []).map((m) => m.zed_level).filter(Boolean) as string[])].sort(), [all]);
+  const clients = (all ?? []).filter(isConsultancyClient);
   const shown = (all ?? []).filter((m) => {
+    if (scope === "clients" && !isConsultancyClient(m)) return false;
     if (hideAdded && isAdded(m)) return false;
     if (level && m.zed_level !== level) return false;
     if (status && m.project_status !== status) return false;
@@ -140,7 +150,7 @@ export function AdminImport({ workers, existing, myId }: { workers: Worker[]; ex
     return (
       <form className="card max-w-xl space-y-3 p-5" onSubmit={(e) => { e.preventDefault(); signIn(); }}>
         <p className="font-semibold">Sign in to AE ZED</p>
-        <p className="text-sm text-slate-600">Use your own AE ZED login. You will see the companies AE ZED allows this login to see. The password is not stored here.</p>
+        <p className="text-sm text-slate-600">Use your AE ZED <b>admin or manager</b> login to see every company. A consultant login sees only the companies given to it in AE ZED. The password is not stored here.</p>
         <input className="input" type="email" placeholder="AE ZED email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input className="input" type="password" placeholder="AE ZED password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
         {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
@@ -151,6 +161,19 @@ export function AdminImport({ workers, existing, myId }: { workers: Worker[]; ex
 
   return (
     <div className="space-y-4 pb-40">
+      {who && (
+        <div className={`rounded-xl px-4 py-3 text-sm ${AEZED_SEES_ALL.includes(who.role) ? "bg-slate-100 text-slate-700" : "bg-amber-50 text-amber-900"}`}>
+          Signed in to AE ZED as <b>{who.email}</b>{who.role ? ` (${who.role})` : ""}.{" "}
+          {AEZED_SEES_ALL.includes(who.role)
+            ? "This login sees every company in AE ZED."
+            : <>AE ZED shows this login <b>only the companies given to it</b>. To see all ZED consultancy clients, sign out of AE ZED below and sign in with an AE ZED <b>admin or manager</b> login.</>}
+        </div>
+      )}
+      <div className="flex rounded-xl bg-white p-1 ring-1 ring-slate-200 sm:w-fit">
+        {([["clients", `ZED consultancy clients (${clients.length})`], ["all", `All AE ZED companies (${(all ?? []).length})`]] as const).map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setScope(k)} className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold sm:flex-none ${scope === k ? "bg-ink text-white" : "text-slate-600"}`}>{l}</button>
+        ))}
+      </div>
       <div className="grid gap-2 sm:grid-cols-[1fr,auto,auto]">
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -178,8 +201,8 @@ export function AdminImport({ workers, existing, myId }: { workers: Worker[]; ex
           </label>
         </div>
         <span className="flex items-center gap-3">
-          {all ? `${shown.length} of ${all.length} AE ZED companies` : "Loading AE ZED companies…"}
-          <button type="button" className="font-semibold text-brand-700" onClick={async () => { await sb.auth.signOut(); setSignedIn(false); setAll(null); setPicked([]); }}>Sign out of AE ZED</button>
+          {all ? `${shown.length} shown` : "Loading AE ZED companies…"}
+          <button type="button" className="font-semibold text-brand-700" onClick={async () => { await sb.auth.signOut(); setSignedIn(false); setAll(null); setWho(null); setPicked([]); }}>Sign out of AE ZED</button>
         </span>
       </div>
 

@@ -12,15 +12,21 @@ const URL_ = process.env.NEXT_PUBLIC_AEZED_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_AEZED_SUPABASE_PUBLISHABLE_KEY;
 
 // Columns read from AE ZED. Portal passwords and similar fields are never read.
-export const AEZED_COLS = "id, msme_name, unit_name, contact_person, mobile, email, udyam_no, zed_id, address, city, district, state, pincode, zed_level, msme_category, notes, project_start_date, project_status";
+export const AEZED_COLS = "id, msme_name, unit_name, contact_person, mobile, email, udyam_no, zed_id, address, city, district, state, pincode, zed_level, msme_category, notes, project_start_date, project_status, service_category, stage";
 
 export interface AeZedMsme {
   id: string; msme_name: string; unit_name: string | null; contact_person: string | null; mobile: string | null; email: string | null;
   udyam_no: string | null; zed_id: string | null; address: string | null; city: string | null; district: string | null;
   state: string | null; pincode: string | null; zed_level: string | null; msme_category: string | null; notes: string | null;
-  project_start_date: string | null; project_status: string | null;
+  project_start_date: string | null; project_status: string | null; service_category: string | null; stage: string | null;
 }
 export interface AeZedImportResult { msme: AeZedMsme; visitNotes: string[] }
+
+/** The list AE ZED shows as "ZED consultancy clients". */
+export const isConsultancyClient = (m: AeZedMsme) => m.service_category === "consultancy" && m.stage === "client";
+
+/** AE ZED roles that can see every company. Other roles see only the companies given to them. */
+export const AEZED_SEES_ALL = ["admin", "manager", "team"];
 
 /** Address in one line, without repeating the city or state when the address already has it. */
 export function aezedAddress(m: AeZedMsme) {
