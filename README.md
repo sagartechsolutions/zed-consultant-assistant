@@ -102,7 +102,7 @@ across companies, and kept under the consultant's control until finalized.
 - `src/lib/zed/sectors.ts`: sector items from the official ZED guidance documents for NIC divisions 10–33.
   Set the sector on a project to steer documents towards what assessors in that sector check.
 - Document numbers follow `PREFIX/ref/CODE`, e.g. `SE/3.2.1/HIRA`. Registers print landscape; High/Medium/Low cells are coloured.
-- Run the migrations in order, `0001` to `0011`. Before `0008`, run
+- Run the migrations in order, `0001` to `0012`. Before `0008`, run
   `select set_config('app.owner_email', '<main admin email>', false);` in the same session to choose the main admin
   (otherwise the earliest admin becomes the main admin). Then deploy `supabase/functions/admin-users` and
   `supabase/functions/login-with-id`, both with the JWT check off.

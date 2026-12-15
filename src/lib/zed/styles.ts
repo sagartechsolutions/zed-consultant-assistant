@@ -9,11 +9,15 @@ export type HeaderLayout =
   | "banner"  // full-width coloured title band, control details in a strip below
   | "letter"  // centred company name with rule, centred title, control line on the right
   | "form"    // government-form look: double borders, company row on top, title and control below
-  | "minimal"; // title on the left, one small grey control line, no boxes
+  | "minimal" // title on the left, one small grey control line, no boxes
+  | "stripe"  // coloured side panel (company) beside a big title with a 2-column control grid
+  | "ribbon"  // company left, control right, big title with a two-tone ribbon line under it
+  | "card"    // title on a tinted card with an accent edge and control "chips"
+  | "frame";  // double frame, centred company and title with ornaments, like a certificate
 
-export type HeadingLook = "plain" | "bar" | "underline" | "boxed";
-export type TableLook = "grid" | "striped" | "lines" | "bold";
-export type ListMark = "dot" | "dash" | "arrow" | "square";
+export type HeadingLook = "plain" | "bar" | "underline" | "boxed" | "filled" | "ruled";
+export type TableLook = "grid" | "striped" | "lines" | "bold" | "modern";
+export type ListMark = "dot" | "dash" | "arrow" | "square" | "check" | "circle";
 export type Spacing = "compact" | "normal" | "airy";
 
 export interface FormatStyle {
@@ -90,6 +94,42 @@ export const STYLES: FormatStyle[] = [
     headingColor: "334155", accentColor: "EA580C", tintColor: "FFEDD5", tableHeaderFill: "334155", tableHeaderText: "FFFFFF",
     layout: "grid", headings: "bar", tables: "striped", list: "arrow", spacing: "compact", headingCase: "upper", chart: "boxes",
   },
+  {
+    id: "stripe", name: "Indigo Stripe", description: "Coloured side panel with the company name, big title, filled heading bars and clean modern tables.",
+    docxFont: "Calibri", cssFont: "Calibri, 'Segoe UI', Arial, sans-serif", bodySizePt: 11,
+    headingColor: "312E81", accentColor: "4338CA", tintColor: "EEF2FF", tableHeaderFill: "4338CA", tableHeaderText: "FFFFFF",
+    layout: "stripe", headings: "filled", tables: "modern", list: "check", spacing: "normal", headingCase: "title", chart: "cards",
+  },
+  {
+    id: "ribbon", name: "Plum Ribbon", description: "Large modern title over a two-tone ribbon, control details on the right, ruled headings, open tables.",
+    docxFont: "Segoe UI", cssFont: "'Segoe UI', Inter, Arial, sans-serif", bodySizePt: 10.5,
+    headingColor: "581C87", accentColor: "9333EA", tintColor: "F3E8FF", tableHeaderFill: "F3E8FF", tableHeaderText: "581C87",
+    layout: "ribbon", headings: "ruled", tables: "lines", list: "circle", spacing: "airy", headingCase: "title", chart: "rounded",
+  },
+  {
+    id: "card", name: "Sky Card", description: "Title on a soft blue card with control chips, bar headings and modern tables. Friendly and easy to read.",
+    docxFont: "Segoe UI", cssFont: "'Segoe UI', Inter, Arial, sans-serif", bodySizePt: 10.5,
+    headingColor: "0C4A6E", accentColor: "0284C7", tintColor: "E0F2FE", tableHeaderFill: "0369A1", tableHeaderText: "FFFFFF",
+    layout: "card", headings: "bar", tables: "modern", list: "check", spacing: "normal", headingCase: "title", chart: "rounded",
+  },
+  {
+    id: "frame", name: "Heritage Frame", description: "Double-framed centred header with ornaments, serif text and ruled headings. Elegant for policies and manuals.",
+    docxFont: "Book Antiqua", cssFont: "'Book Antiqua', Palatino, 'Palatino Linotype', Georgia, serif", bodySizePt: 11,
+    headingColor: "422006", accentColor: "A16207", tintColor: "FEF9C3", tableHeaderFill: "FEF3C7", tableHeaderText: "422006",
+    layout: "frame", headings: "ruled", tables: "grid", list: "dot", spacing: "airy", headingCase: "title", chart: "boxes",
+  },
+  {
+    id: "safety", name: "Safety Red", description: "Bold red and charcoal with filled headings and heavy tables. Made for safety SOPs, HIRA, mock drills and permits.",
+    docxFont: "Arial", cssFont: "Arial, Helvetica, sans-serif", bodySizePt: 10.5,
+    headingColor: "1F2937", accentColor: "B91C1C", tintColor: "FEE2E2", tableHeaderFill: "1F2937", tableHeaderText: "FFFFFF",
+    layout: "stripe", headings: "filled", tables: "bold", list: "square", spacing: "normal", headingCase: "upper", chart: "boxes",
+  },
+  {
+    id: "eco", name: "Eco Leaf", description: "Fresh green card header, ruled headings and modern tables. Suits environment, energy, water and waste documents.",
+    docxFont: "Calibri", cssFont: "Calibri, 'Segoe UI', Arial, sans-serif", bodySizePt: 11,
+    headingColor: "14532D", accentColor: "15803D", tintColor: "DCFCE7", tableHeaderFill: "15803D", tableHeaderText: "FFFFFF",
+    layout: "card", headings: "ruled", tables: "modern", list: "check", spacing: "airy", headingCase: "title", chart: "rounded",
+  },
 ];
 
 /** Old style ids from earlier versions map to the closest new design. */
@@ -98,7 +138,7 @@ const ALIASES: Record<string, string> = { green: "shopfloor", maroon: "executive
 export const styleById = (id: string | null | undefined): FormatStyle =>
   STYLES.find((s) => s.id === (ALIASES[id ?? ""] ?? id)) ?? STYLES[0];
 
-export const LIST_MARK: Record<ListMark, string> = { dot: "•", dash: "–", arrow: "➤", square: "▪" };
+export const LIST_MARK: Record<ListMark, string> = { dot: "•", dash: "–", arrow: "➤", square: "▪", check: "✓", circle: "○" };
 
 /** Paragraph spacing in points (after paragraph) and line height. */
 export const SPACING: Record<Spacing, { after: number; line: number }> = {

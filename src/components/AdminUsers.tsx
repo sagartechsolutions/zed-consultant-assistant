@@ -341,7 +341,7 @@ function Credentials({ title, name, email, loginId, phone, role, password, email
   return (
     <Sheet title={title} subtitle={emailed ? `Emailed to ${email}.` : "Send these details to the person. This password is shown only now."} onClose={onClose}
       footer={<button className="btn-primary" onClick={onClose}>Done</button>}>
-      <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-2 rounded-xl bg-slate-50 p-4 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-xl bg-slate-50 p-4 text-sm">
         <dt className="text-slate-500">Website</dt><dd className="break-all font-medium">{site}</dd>
         <dt className="text-slate-500">Login email</dt><dd className="break-all font-medium">{email}</dd>
         {loginId && <><dt className="text-slate-500">Login ID</dt><dd className="break-all font-medium">{loginId}</dd></>}

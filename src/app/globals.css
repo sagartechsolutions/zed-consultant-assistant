@@ -44,6 +44,22 @@ textarea { overflow-wrap: anywhere; }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 
 @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+/* Dashboard motion: things rise in, bars grow from their start. Switched off for "reduce motion". */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.anim-rise { animation: rise .55s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
+.anim-grow-x { transform-origin: left center; animation: grow-x .9s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
+.anim-grow-y { transform-origin: center bottom; animation: grow-y .8s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
+.anim-float { animation: float 7s ease-in-out infinite; }
+.lift { transition: transform .2s ease, box-shadow .2s ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(15,23,42,.05), 0 14px 32px -14px rgba(15,23,42,.25); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise, .anim-grow-x, .anim-grow-y, .anim-float { animation: none; }
+  .lift, .lift:hover { transition: none; transform: none; }
+}
 .skeleton { position: relative; overflow: hidden; background: #e8ecf4; border-radius: .75rem; }
 .skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); animation: shimmer 1.2s infinite; }
 

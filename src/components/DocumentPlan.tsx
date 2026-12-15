@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { MilestoneDatesSheet } from "./DocDates";
 import { ParamInputs } from "./ParamInputs";
 import { PreparePanel, type RefRow, type TemplateRow } from "./PreparePanel";
 import { docTypesFor, parameterById, type DocType } from "@/lib/zed/catalogue";
 import { prepareDocument } from "@/lib/prepare";
 import { answeredCount, questionsFor } from "@/lib/zed/questions";
+import { showIso } from "@/lib/zed/control";
 import type { Level, Milestone } from "@/lib/zed/types";
 import type { DocRow, ProjectRow } from "./ProjectWorkspace";
 
@@ -28,6 +30,7 @@ export function DocumentPlan({ project, documents, templates, references, answer
   const router = useRouter();
   const [milestone, setMilestone] = useState<Milestone>(() => initialMilestone ?? (documents.some((d) => d.milestone === "M3") ? "M3" : "M2"));
   const [extra, setExtra] = useState<Record<string, string[]>>({});
+  const [datesOpen, setDatesOpen] = useState(false);
   const [panel, setPanel] = useState<PlanRow | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -111,6 +114,10 @@ export function DocumentPlan({ project, documents, templates, references, answer
 
   return (
     <div className="space-y-4">
+      {datesOpen && (
+        <MilestoneDatesSheet projectId={project.id} milestone={milestone} current={project.doc_dates?.[milestone] ?? null}
+          count={documents.filter((d) => d.milestone === milestone && d.status !== "archived").length} onClose={() => setDatesOpen(false)} />
+      )}
       {/* milestone switch and progress */}
       <section className="card p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3">
@@ -122,6 +129,9 @@ export function DocumentPlan({ project, documents, templates, references, answer
           <p className="text-sm text-slate-500">{milestone === "M2" ? "Implementation & Progress Review 1" : "Implementation & Progress Review 2"}</p>
           <div className="ml-auto flex flex-wrap gap-2">
             <Link href={`/projects/${project.id}/portal/${milestone.toLowerCase()}`} className="btn-secondary px-3 py-2"><Icon name="clipboard" className="h-4 w-4" />{milestone} portal text</Link>
+            <button className="btn-secondary px-3 py-2" onClick={() => setDatesOpen(true)} title={`Issue date for all ${milestone} documents`}>
+              <Icon name="calendar" className="h-4 w-4" />{project.doc_dates?.[milestone] ? showIso(project.doc_dates[milestone]) : "Dates"}
+            </button>
             {documents.some((d) => d.milestone === milestone && d.status !== "archived") && (
               <a className="btn-secondary px-3 py-2" href={`/api/projects/${project.id}/zip?milestone=${milestone}`} download><Icon name="download" className="h-4 w-4" />ZIP</a>
             )}

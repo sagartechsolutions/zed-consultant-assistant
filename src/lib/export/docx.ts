@@ -63,11 +63,13 @@ function headingPara(text: string, level: number, s: FormatStyle): Paragraph {
   const line = { style: BorderStyle.SINGLE, size: 8, color: s.accentColor, space: 2 };
   return new Paragraph({
     spacing: { before: (level === 1 ? 14 : 10) * 20 * (s.spacing === "compact" ? 0.7 : 1), after: sp.after * 20 + 40 },
-    shading: look === "bar" || look === "boxed" ? { type: ShadingType.CLEAR, color: "auto", fill: s.tintColor } : undefined,
+    shading: look === "bar" || look === "boxed" ? { type: ShadingType.CLEAR, color: "auto", fill: s.tintColor }
+      : look === "filled" ? { type: ShadingType.CLEAR, color: "auto", fill: s.accentColor } : undefined,
     border: look === "bar" ? { left: { style: BorderStyle.SINGLE, size: 36, color: s.accentColor, space: 4 } }
       : look === "underline" ? { bottom: line }
+      : look === "ruled" ? { top: { style: BorderStyle.SINGLE, size: 6, color: s.accentColor, space: 4 } }
       : look === "boxed" ? { top: line, bottom: line, left: line, right: line } : undefined,
-    children: [new TextRun({ text: cased(text, s), bold: true, color: s.headingColor, size })],
+    children: [new TextRun({ text: cased(text, s), bold: true, color: look === "filled" ? "FFFFFF" : s.headingColor, size, characterSpacing: look === "ruled" ? 12 : undefined })],
   });
 }
 
@@ -97,6 +99,10 @@ function blockToDocx(b: Block, s: FormatStyle, variant: ChartVariant, widthPx: n
           const strong = { style: BorderStyle.SINGLE, size: 10, color: s.accentColor };
           const thin = { style: BorderStyle.SINGLE, size: 4, color: "D1D5DB" };
           return { top: isHead ? strong : NONE, bottom: isHead ? strong : thin, left: NONE, right: NONE };
+        }
+        if (s.tables === "modern") {
+          const thin = { style: BorderStyle.SINGLE, size: 4, color: "E5E7EB" };
+          return { top: NONE, bottom: isHead ? NONE : thin, left: NONE, right: NONE };
         }
         if (s.tables === "bold") return cellBorders("374151", 10);
         if (s.tables === "striped") return cellBorders("E5E7EB", 4);
@@ -180,7 +186,85 @@ function header(o: DocxOptions): Header {
     o.companyAddress ? [new Paragraph({ alignment: align, children: [new TextRun({ text: o.companyAddress, size: 14, color })] })] : [];
   const line = cellBorders(s.accentColor);
 
+  const fill = (color: string) => ({ type: ShadingType.CLEAR, color: "auto", fill: color });
   switch (s.layout) {
+    case "stripe": {
+      const side = showCompany
+        ? [...logoPara(), companyName(19, "FFFFFF"), ...(o.companyAddress ? [new Paragraph({ children: [new TextRun({ text: o.companyAddress, size: 14, color: "FFFFFF" })] })] : [])]
+        : [new Paragraph({ children: [new TextRun({ text: o.control.docNo.split("/").slice(-2).join(" / "), bold: true, size: 18, color: "FFFFFF" })] })];
+      const half = (pairs: [string, string][]) => pairs.map(([k, v]) => new Paragraph({ children: [new TextRun({ text: `${k}: `, bold: true, size: small }), new TextRun({ text: v, size: small, color: "4B5563" })] }));
+      const edge = { style: BorderStyle.SINGLE, size: 6, color: s.accentColor };
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: { top: edge, bottom: edge, left: edge, right: edge, insideHorizontal: NONE, insideVertical: NONE },
+        rows: [new TableRow({ children: [
+          new TableCell({ width: { size: 24, type: WidthType.PERCENTAGE }, verticalAlign: "center", shading: fill(s.accentColor), margins: { top: 80, bottom: 80, left: 140, right: 140 }, borders: noBorders, children: side }),
+          new TableCell({ borders: noBorders, margins: { top: 80, bottom: 80, left: 160, right: 120 }, children: [
+            new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: title, bold: true, size: 28, color: s.headingColor })] }),
+            new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.SINGLE, size: 4, color: s.tintColor }, bottom: NONE, left: NONE, right: NONE, insideHorizontal: NONE, insideVertical: NONE },
+              rows: [new TableRow({ children: [new TableCell({ borders: noBorders, children: half(ctl.slice(0, 2)) }), new TableCell({ borders: noBorders, children: half(ctl.slice(2)) })] })] }),
+          ] }),
+        ] })],
+      }));
+      break;
+    }
+    case "ribbon": {
+      const left = showCompany ? [...logoPara(), companyName(20, s.headingColor), ...address("4B5563")] : [new Paragraph("")];
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE }, borders: { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: NONE, insideVertical: NONE },
+        rows: [new TableRow({ children: [
+          new TableCell({ borders: noBorders, verticalAlign: "bottom", children: left }),
+          new TableCell({ borders: noBorders, width: { size: 36, type: WidthType.PERCENTAGE }, verticalAlign: "bottom",
+            children: ctl.map(([k, v]) => new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `${k}: `, size: small, color: "4B5563" }), new TextRun({ text: v, bold: true, size: small })] })) }),
+        ] })],
+      }));
+      children.push(new Paragraph({ spacing: { before: 160, after: 60 }, children: [new TextRun({ text: title, bold: true, size: 34, color: s.headingColor })] }));
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE }, borders: { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: NONE, insideVertical: NONE },
+        rows: [new TableRow({ height: { value: 100, rule: "exact" }, children: [
+          new TableCell({ borders: noBorders, width: { size: 18, type: WidthType.PERCENTAGE }, shading: fill(s.accentColor), children: [new Paragraph({ children: [new TextRun({ text: "", size: 2 })] })] }),
+          new TableCell({ borders: noBorders, shading: fill(s.tintColor), children: [new Paragraph({ children: [new TextRun({ text: "", size: 2 })] })] }),
+        ] })],
+      }));
+      break;
+    }
+    case "card": {
+      if (showCompany) {
+        children.push(...logoPara());
+        children.push(new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: o.companyName.toUpperCase(), bold: true, size: 20, color: s.headingColor }), ...(o.companyAddress ? [new TextRun({ text: `   ${o.companyAddress}`, size: 14, color: "6B7280" })] : [])] }));
+      }
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: { top: NONE, bottom: NONE, right: NONE, left: { style: BorderStyle.SINGLE, size: 36, color: s.accentColor }, insideHorizontal: NONE, insideVertical: NONE },
+        rows: [new TableRow({ children: [new TableCell({
+          shading: fill(s.tintColor), margins: { top: 120, bottom: 120, left: 200, right: 160 },
+          borders: { top: NONE, bottom: NONE, right: NONE, left: { style: BorderStyle.SINGLE, size: 36, color: s.accentColor } },
+          children: [
+            new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: title, bold: true, size: 28, color: s.headingColor })] }),
+            new Paragraph({ children: ctl.flatMap(([k, v], i) => [new TextRun({ text: `${i ? "     " : ""}${k} `, bold: true, size: small, color: s.headingColor }), new TextRun({ text: v, size: small })]) }),
+          ],
+        })] })],
+      }));
+      break;
+    }
+    case "frame": {
+      const dbl = { style: BorderStyle.DOUBLE, size: 6, color: s.accentColor };
+      const inner: Paragraph[] = [];
+      if (showCompany) {
+        inner.push(...logoPara(AlignmentType.CENTER));
+        inner.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: o.companyName.toUpperCase(), bold: true, size: 26, color: s.headingColor, characterSpacing: 40 })] }));
+        if (o.companyAddress) inner.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: o.companyAddress, italics: true, size: 15, color: "4B5563" })] }));
+        inner.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 40, after: 40 }, children: [new TextRun({ text: "◆  ◆  ◆", size: 14, color: s.accentColor })] }));
+      }
+      inner.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: title, bold: true, size: 28, color: s.headingColor })] }));
+      inner.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 60 }, children: [new TextRun({ text: ctl.map(([k, v]) => `${k}: ${v}`).join("   ◆   "), size: small, color: "4B5563" })] }));
+      children.push(new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: { top: dbl, bottom: dbl, left: dbl, right: dbl, insideHorizontal: NONE, insideVertical: NONE },
+        rows: [new TableRow({ children: [new TableCell({ borders: { top: dbl, bottom: dbl, left: dbl, right: dbl }, margins: { top: 120, bottom: 120, left: 200, right: 200 }, children: inner })] })],
+      }));
+      break;
+    }
     case "banner": {
       if (showCompany) {
         children.push(...logoPara());

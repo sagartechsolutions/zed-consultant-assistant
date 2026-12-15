@@ -64,23 +64,23 @@ export default async function AdminOverview() {
             sub={`${roles.consultant} consultants · ${roles.sme} SME${roles.off ? ` · ${roles.off} off` : ""}`} href="/admin/users" />
           <Tile icon="building" label="MSMEs" value={String(projects?.length ?? 0)} sub="All consultants" href="/admin/msmes" />
           <Tile icon="lock" label="Final documents" value={String(docs.filter((d) => d.status === "final").length)}
-            sub={`${docs.filter((d) => d.status === "draft").length} drafts`} />
+            sub={`${docs.filter((d) => d.status === "draft").length} drafts`} href="/documents?status=final" />
           <Tile icon="sparkles" label="AI cost, 30 days" value={usd(total)}
-            sub={`${calls.toLocaleString("en-IN")} calls${reused ? ` · ${reused} docs from saved formats` : ""}`} />
+            sub={`${calls.toLocaleString("en-IN")} calls${reused ? ` · ${reused} docs from saved formats` : ""}`} href="#cost" />
         </section>
 
-        <section className="card p-5">
+        <section id="cost" className="card anim-rise scroll-mt-20 p-5" style={{ "--d": "200ms" } as React.CSSProperties}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-semibold">AI cost per day</h2>
             <p className="text-xs text-slate-500">Last 30 days, approximate, in US$</p>
           </div>
           <div className="mt-4 flex h-36 items-end gap-[3px]" role="img" aria-label="AI cost per day for the last 30 days">
-            {days.map((d) => (
-              <div key={d.key} className="group relative flex h-full flex-1 items-end">
-                <div className="w-full rounded-t-[3px] bg-brand-500/85 transition group-hover:bg-brand-700"
-                  style={{ height: `${d.cost ? Math.max(3, (d.cost / maxDay) * 100) : 0}%` }} />
-                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] text-white group-hover:block">
-                  {d.label}: {usd(d.cost)}
+            {days.map((d, i) => (
+              <div key={d.key} tabIndex={0} className="group relative flex h-full flex-1 items-end outline-none">
+                <div className="anim-grow-y w-full rounded-t-[4px] bg-brand-500/85 transition group-hover:bg-brand-700 group-focus:bg-brand-700"
+                  style={{ height: `${d.cost ? Math.max(3, (d.cost / maxDay) * 100) : 0}%`, "--d": `${250 + i * 18}ms` } as React.CSSProperties} />
+                <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] text-white group-hover:block group-focus:block">
+                  <b>{usd(d.cost)}</b> · {d.label}
                 </span>
               </div>
             ))}
@@ -90,13 +90,13 @@ export default async function AdminOverview() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <RankCard title="Cost by MSME" rows={top(byProject, msme)} hrefFor={(id) => `/projects/${id}`} />
-          <RankCard title="Cost by person" rows={top(byPerson, name)} />
+          <RankCard title="Cost by person" rows={top(byPerson, name)} hrefFor={(id) => `/admin/msmes?person=${id}`} />
         </div>
 
-        <section className="card">
+        <section className="card anim-rise" style={{ "--d": "320ms" } as React.CSSProperties}>
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
             <h2 className="font-semibold">Latest documents</h2>
-            <Link href="/admin/msmes" className="text-sm font-medium text-brand-700 hover:underline">All MSMEs</Link>
+            <Link href="/documents" className="text-sm font-medium text-brand-700 hover:underline">All documents</Link>
           </div>
           {!recent?.length ? <p className="p-5 text-sm text-slate-500">No documents yet.</p> : (
             <ul className="divide-y divide-slate-100">
@@ -141,29 +141,29 @@ function Tile({ icon, label, value, sub, href }: { icon: IconName; label: string
       <span className="min-w-0">
         <span className="block text-2xl font-bold leading-none">{value}</span>
         <span className="mt-1 block text-xs font-medium text-slate-500">{label}</span>
-        <span className="mt-0.5 block truncate text-[11px] text-slate-400">{sub}</span>
+        <span className="mt-0.5 block truncate text-[11px] text-slate-400 group-hover:text-brand-600">{sub}</span>
       </span>
     </>
   );
   return href
-    ? <Link href={href} className="card flex items-center gap-3 p-4 transition hover:ring-brand-200">{body}</Link>
-    : <div className="card flex items-center gap-3 p-4">{body}</div>;
+    ? <Link href={href} className="card lift anim-rise group flex items-center gap-3 p-4">{body}</Link>
+    : <div className="card anim-rise flex items-center gap-3 p-4">{body}</div>;
 }
 
 function RankCard({ title, rows, hrefFor }: { title: string; rows: { id: string; label: string; cost: number }[]; hrefFor?: (id: string) => string }) {
   const max = Math.max(...rows.map((r) => r.cost), 0.0001);
   return (
-    <section className="card p-5">
+    <section className="card anim-rise p-5" style={{ "--d": "260ms" } as React.CSSProperties}>
       <h2 className="font-semibold">{title}</h2>
       <p className="text-xs text-slate-500">Last 30 days</p>
       {!rows.length ? <p className="mt-4 text-sm text-slate-500">No AI use yet.</p> : (
         <ul className="mt-4 space-y-3">
-          {rows.map((r) => {
+          {rows.map((r, i) => {
             const label = hrefFor ? <Link href={hrefFor(r.id)} className="truncate hover:underline">{r.label}</Link> : <span className="truncate">{r.label}</span>;
             return (
               <li key={r.id}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">{label}<span className="shrink-0 font-semibold tabular-nums">{usd(r.cost)}</span></div>
-                <div className="mt-1 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-brand-500" style={{ width: `${(r.cost / max) * 100}%` }} /></div>
+                <div className="mt-1 h-1.5 rounded-full bg-slate-100"><div className="anim-grow-x h-1.5 rounded-full bg-brand-500" style={{ width: `${(r.cost / max) * 100}%`, "--d": `${320 + i * 60}ms` } as React.CSSProperties} /></div>
               </li>
             );
           })}

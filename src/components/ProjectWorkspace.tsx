@@ -24,6 +24,7 @@ export interface ProjectRow {
   default_style: string; letterhead: boolean; default_length: string; writing_tone: string;
   nic_division: number | null; doc_prefix: string | null;
   owner_id: string; letterhead_path: string | null; logo_path: string | null; default_presentation: string | null;
+  doc_dates?: Record<string, string> | null;
 }
 export interface DocRow {
   id: string; doc_type: string; milestone: Milestone; parameter: string | null; title: string; subject?: string | null;

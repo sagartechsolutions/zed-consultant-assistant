@@ -58,7 +58,83 @@ function DocHeader({ style: s, control, title, companyName, companyAddress, lett
     ? <img src={letterheadUrl!} alt="Letterhead" className="mb-2 block max-h-[32mm] w-full object-contain" /> : null;
   const cell = (extra: CSSProperties = {}): CSSProperties => ({ border: `1px solid ${accent}`, padding: "4px 8px", verticalAlign: "middle", ...extra });
 
+  const tint = hex(s.tintColor);
   switch (s.layout) {
+    case "stripe":
+      return (
+        <div className="mb-4">
+          {bannerImg}
+          <div className="flex" style={{ border: `1px solid ${accent}` }}>
+            <div className="flex w-[24%] flex-col justify-center gap-0.5 px-3 py-2 text-white" style={{ background: accent }}>
+              {showCompany ? (
+                <>
+                  {logo && <span className="mb-1 inline-block w-fit rounded bg-white p-0.5">{logo}</span>}
+                  <b className="text-[9.5pt] leading-tight tracking-wide">{companyName.toUpperCase()}</b>
+                  {companyAddress && <span className="text-[7pt] leading-snug opacity-90">{companyAddress}</span>}
+                </>
+              ) : <b className="text-[9pt] tracking-widest">{control.docNo.split("/").slice(-2).join(" / ")}</b>}
+            </div>
+            <div className="flex-1 px-3 py-2">
+              <div className="text-[14pt] font-bold leading-tight" style={{ color: head }}>{title}</div>
+              <div className="mt-1.5 grid grid-cols-2 gap-x-4 border-t pt-1 text-[7.5pt] text-slate-600" style={{ borderColor: tint }}>
+                {ctl.map(([k, v]) => <div key={k}><b className="text-slate-800">{k}:</b> {v}</div>)}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    case "ribbon":
+      return (
+        <div className="mb-5">
+          {bannerImg}
+          <div className="flex items-end justify-between gap-4 text-[7.5pt] text-slate-600">
+            <div className="flex items-center gap-2">
+              {showCompany && <>{logo}<div><b className="text-[10pt] tracking-wide" style={{ color: head }}>{companyName.toUpperCase()}</b>{companyAddress && <div>{companyAddress}</div>}</div></>}
+            </div>
+            <div className="text-right leading-snug">{ctl.map(([k, v]) => <div key={k}>{k}: <b className="text-slate-800">{v}</b></div>)}</div>
+          </div>
+          <div className="mt-3 text-[17pt] font-extrabold leading-tight" style={{ color: head }}>{title}</div>
+          <div className="mt-1.5 flex h-[5px]"><span className="w-[18%]" style={{ background: accent }} /><span className="flex-1" style={{ background: tint }} /></div>
+        </div>
+      );
+    case "card":
+      return (
+        <div className="mb-4">
+          {bannerImg}
+          {showCompany && (
+            <div className="mb-2 flex items-center gap-2" style={{ color: head }}>
+              {logo}<b className="text-[10pt] tracking-wide">{companyName.toUpperCase()}</b>
+              {companyAddress && <span className="text-[7.5pt] text-slate-500">{companyAddress}</span>}
+            </div>
+          )}
+          <div className="rounded-lg px-4 py-3" style={{ background: tint, borderLeft: `6px solid ${accent}` }}>
+            <div className="text-[14pt] font-bold leading-tight" style={{ color: head }}>{title}</div>
+            <div className="mt-2 flex flex-wrap gap-1.5 text-[7.5pt]">
+              {ctl.map(([k, v]) => <span key={k} className="rounded-full bg-white px-2 py-0.5" style={{ border: `1px solid ${accent}66` }}><b style={{ color: head }}>{k}</b> {v}</span>)}
+            </div>
+          </div>
+        </div>
+      );
+    case "frame":
+      return (
+        <div className="mb-5">
+          {bannerImg}
+          <div className="p-[3px]" style={{ border: `1px solid ${accent}` }}>
+            <div className="px-4 py-3 text-center" style={{ border: `2px solid ${accent}` }}>
+              {showCompany && (
+                <>
+                  {logo && <div className="mb-1 flex justify-center">{logo}</div>}
+                  <div className="text-[13pt] font-bold tracking-[0.2em]" style={{ color: head }}>{companyName.toUpperCase()}</div>
+                  {companyAddress && <div className="text-[7.5pt] italic text-slate-600">{companyAddress}</div>}
+                  <div className="my-1 text-[7pt] tracking-[0.6em]" style={{ color: accent }}>◆◆◆</div>
+                </>
+              )}
+              <div className="text-[14pt] font-bold" style={{ color: head }}>{title}</div>
+              <div className="mt-1.5 text-[7.5pt] tracking-wide text-slate-600">{ctl.map(([k, v]) => `${k}: ${v}`).join("   ◆   ")}</div>
+            </div>
+          </div>
+        </div>
+      );
     case "banner":
       return (
         <div className="mb-4">
@@ -159,6 +235,8 @@ function Heading({ s, level, children }: { s: FormatStyle; level: number; childr
     bar: { background: hex(s.tintColor), borderLeft: `5px solid ${hex(s.accentColor)}`, padding: "3px 8px" },
     underline: { borderBottom: `1.5px solid ${hex(s.accentColor)}`, paddingBottom: 2 },
     boxed: { border: `1px solid ${hex(s.accentColor)}`, background: hex(s.tintColor), padding: "3px 8px" },
+    filled: { background: hex(s.accentColor), color: "#FFFFFF", padding: "3px 10px", borderRadius: 3 },
+    ruled: { borderTop: `1px solid ${hex(s.accentColor)}`, paddingTop: 5, letterSpacing: "0.06em" },
   };
   return <h2 style={{ ...base, ...(level > 2 && s.headings !== "underline" ? {} : look[s.headings]) }}>{children}</h2>;
 }
@@ -195,6 +273,7 @@ function BlockView({ b, style: s, variant, cased }: { b: Block; style: FormatSty
         const stripe = s.tables === "striped" && !isHead && r % 2 === 1 ? hex(s.tintColor) : undefined;
         const borders: CSSProperties = s.tables === "lines"
           ? { borderTop: isHead ? `1.5px solid ${hex(s.accentColor)}` : undefined, borderBottom: isHead ? `1.5px solid ${hex(s.accentColor)}` : "1px solid #D1D5DB" }
+          : s.tables === "modern" ? { borderBottom: isHead ? "none" : "1px solid #E5E7EB" }
           : { border: s.tables === "striped" ? "1px solid #E5E7EB" : line };
         return {
           ...borders, padding: s.spacing === "compact" ? "2px 6px" : "4px 8px", verticalAlign: "top", textAlign: "left",

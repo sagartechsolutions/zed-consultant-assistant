@@ -1,6 +1,7 @@
 import { requireUser, HttpError } from "@/lib/supabase/server";
 import { jsonError } from "@/lib/data";
 import { DocumentContentSchema } from "@/lib/zed/types";
+import { nextRevision } from "@/lib/zed/control";
 
 /**
  * PATCH { content? , title? }           edit a draft
@@ -31,9 +32,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return Response.json({ ok: true });
     }
     if (body.action === "new-version") {
+      const { data: project } = await supabase.from("projects").select("doc_dates").eq("id", doc.project_id).single();
       const { data: copy, error } = await supabase.from("documents").insert({
         project_id: doc.project_id, doc_type: doc.doc_type, milestone: doc.milestone, parameter: doc.parameter,
         title: doc.title, content: doc.content, style: doc.style, letterhead: doc.letterhead, length: doc.length,
+        control: nextRevision(doc, project ?? {}),
       }).select("id").single();
       if (error) throw error;
       return Response.json({ id: copy.id });

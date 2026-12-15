@@ -12,6 +12,7 @@ type Nav = { href: string; label: string; icon: IconName; match?: (p: string) =>
 function navFor(me: Me): Nav[] {
   const items: Nav[] = [
     { href: "/", label: me.role === "admin" ? "All MSMEs" : "MSMEs", icon: "building", match: (p) => p === "/" || p.startsWith("/projects") },
+    { href: "/documents", label: "Documents", icon: "file" },
     { href: "/formats", label: me.role === "admin" ? "Formats" : "My formats", icon: "layers" },
   ];
   if (me.role === "admin") items.push({ href: "/admin", label: "Admin", icon: "shield" });

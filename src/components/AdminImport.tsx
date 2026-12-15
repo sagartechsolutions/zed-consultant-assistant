@@ -174,7 +174,7 @@ export function AdminImport({ workers, existing, myId }: { workers: Worker[]; ex
           <button key={k} type="button" onClick={() => setScope(k)} className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold sm:flex-none ${scope === k ? "bg-ink text-white" : "text-slate-600"}`}>{l}</button>
         ))}
       </div>
-      <div className="grid gap-2 sm:grid-cols-[1fr,auto,auto]">
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input className="input pl-9" placeholder="Search name, ZED ID, city, contact…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -251,7 +251,7 @@ export function AdminImport({ workers, existing, myId }: { workers: Worker[]; ex
               <span className="flex-1" />
               <button type="button" className="btn-ghost px-3 py-1.5 text-white hover:bg-white/10" disabled={busy} onClick={() => setPicked([])}>Clear</button>
             </div>
-            <div className="grid gap-2 sm:grid-cols-[1fr,auto,auto]">
+            <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
               <select className="input text-ink" value={lead} onChange={(e) => setLead(e.target.value)} disabled={busy} aria-label="Allot to">
                 <option value="">Allot later</option>
                 {workers.map((w) => <option key={w.id} value={w.id}>Lead: {w.name}{w.role === "sme" ? " (SME)" : ""}</option>)}

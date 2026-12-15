@@ -10,17 +10,18 @@ import { STYLES, styleById } from "@/lib/zed/styles";
 import { skeletonOf, isFillInForm } from "@/lib/zed/skeleton";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { Icon } from "./Icon";
+import { DocDatesSheet } from "./DocDates";
 import Link from "next/link";
 import { CHART_VARIANTS, type ChartVariant } from "@/lib/render/svg";
 import type { DocControl, DocumentContent } from "@/lib/zed/types";
 
 interface Doc {
   id: string; title: string; doc_type: string; length: string | null; status: "draft" | "final" | "archived"; archive_label: string | null; milestone: string;
-  version: number; content: DocumentContent; style: string | null; letterhead: boolean | null;
+  version: number; content: DocumentContent; style: string | null; letterhead: boolean | null; control?: unknown;
 }
 interface Proj { id: string; msme_name: string; address: string | null; default_style: string; default_presentation: string | null; letterhead: boolean; letterheadUrl?: string | null; logoUrl?: string | null }
 
-type Dialog = null | "format" | "finalize" | "delete1" | "delete2" | "deactivate" | "save-format";
+type Dialog = null | "format" | "finalize" | "delete1" | "delete2" | "deactivate" | "save-format" | "dates";
 
 export function DocumentWorkspace({ doc, project, control, canFinalize, userId, savedFormat }: { doc: Doc; project: Proj; control: DocControl; canFinalize: boolean; userId: string; savedFormat: string | null }) {
   const router = useRouter();
@@ -79,6 +80,7 @@ export function DocumentWorkspace({ doc, project, control, canFinalize, userId, 
           <div className="ml-auto flex flex-wrap gap-2">
             {draft && !editing && <button className="btn-secondary px-3 py-2" onClick={() => setEditing(true)}><Icon name="edit" className="h-4 w-4" />Edit</button>}
             {draft && <button className="btn-secondary px-3 py-2" onClick={() => setDialog("format")}><Icon name="palette" className="h-4 w-4" />Look</button>}
+            {doc.status !== "archived" && <button className="btn-secondary px-3 py-2" onClick={() => setDialog("dates")}><Icon name="calendar" className="h-4 w-4" />Dates</button>}
             <a className="btn-secondary px-3 py-2" href={`/api/documents/${doc.id}/docx${variant ? `?variant=${variant}` : ""}`}><Icon name="download" className="h-4 w-4" />Word</a>
             <button className="btn-secondary px-3 py-2" onClick={() => window.print()}><Icon name="printer" className="h-4 w-4" />Print / PDF</button>
             {doc.status !== "archived" && <button className="btn-secondary px-3 py-2" onClick={() => setDialog("save-format")}><Icon name="layers" className="h-4 w-4" />{formatSaved ? "Update format" : "Save as my format"}</button>}
@@ -142,7 +144,8 @@ export function DocumentWorkspace({ doc, project, control, canFinalize, userId, 
           letterheadUrl={project.letterheadUrl} logoUrl={project.logoUrl} /></div>
       )}
 
-      {dialog && (
+      {dialog === "dates" && <DocDatesSheet docId={doc.id} raw={doc.control} control={control} onClose={() => setDialog(null)} />}
+      {dialog && dialog !== "dates" && (
         <div className="no-print fixed inset-0 z-30 grid place-items-center bg-black/40 p-3" onClick={() => setDialog(null)}>
           <div className="card max-h-[90vh] w-full max-w-xl overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
             {dialog === "format" && <FormatDialog current={style.id} onApply={applyStyle} />}
