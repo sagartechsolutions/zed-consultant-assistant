@@ -146,6 +146,7 @@ export async function generateDocument(input: {
   referenceText?: string;
   avoidSentences?: string[];
   subject?: string;
+  secondLanguage?: "mr" | "hi";
 }): Promise<{ content: DocumentContent; usage: UsageRecord }> {
   const dt = docTypeById(input.docTypeId);
   if (!dt) throw new Error(`Unknown document type ${input.docTypeId}`);
@@ -159,6 +160,9 @@ export async function generateDocument(input: {
     param ? `ZED parameter: ${param.no}. ${param.name}` : `Milestone document (${dt.milestones.join("/")})`,
     req ? `Requirement ${req.no}: ${req.text}. Assessor looks for: ${req.evidence.join("; ")}.` : "",
     `It must cover:\n${dt.mustInclude.map((m) => `- ${m}`).join("\n")}`,
+    dt.shopFloor && input.secondLanguage
+      ? `Operators use this on the shop floor. Write headings, column headings, checkpoints and instructions in English followed by ${input.secondLanguage === "mr" ? "Marathi" : "Hindi"} in Devanagari, as "English / ${input.secondLanguage === "mr" ? "मराठी" : "हिंदी"}". Keep names, numbers and blanks once. Use simple everyday ${input.secondLanguage === "mr" ? "Marathi" : "Hindi"} that workers speak.`
+      : "",
     dt.orientation === "landscape" ? "This prints on a landscape page: tables may have up to 11 columns." : "This prints on a portrait page: keep tables to 7 columns or fewer.",
     `Writing approach for this company: ${approachFor(input.project.id + dt.id)}`,
     LENGTH_HINT[input.length],

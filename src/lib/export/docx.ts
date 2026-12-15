@@ -163,7 +163,7 @@ export async function buildDocx(o: DocxOptions): Promise<Buffer> {
   const doc = new Document({
     creator: o.companyName,
     title: o.content.title,
-    styles: { default: { document: { run: { font: o.style.docxFont, size: Math.round(o.style.bodySizePt * 2) } } } },
+    styles: { default: { document: { run: { font: { ascii: o.style.docxFont, hAnsi: o.style.docxFont, cs: "Nirmala UI", eastAsia: o.style.docxFont }, size: Math.round(o.style.bodySizePt * 2) } } } },
     sections: [{
       properties: {
         page: {

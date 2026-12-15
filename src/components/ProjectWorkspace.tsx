@@ -255,6 +255,7 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
   const [picked, setPicked] = useState<Set<string>>(new Set(types.filter((t) => !have.has(t.id)).map((t) => t.id)));
   const [length, setLength] = useState(project.default_length);
   const [instructions, setInstructions] = useState("");
+  const [secondLanguage, setSecondLanguage] = useState<"" | "mr" | "hi">("mr");
   const [refs, setRefs] = useState<Record<string, string>>({});
   const [items, setItems] = useState<Record<string, string>>(() => Object.fromEntries(types.filter((t) => t.perItem).map((t) => {
     const fromProfile = t.perItem?.profileKey ? project.profile?.[t.perItem.profileKey] : undefined;
@@ -278,7 +279,7 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
       try {
         const res = await fetch(`/api/projects/${project.id}/generate`, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ docTypeId: t.id, milestone, length, instructions: instructions || undefined, referenceDocumentId: refs[t.id] || undefined, subject: t.subject }),
+          body: JSON.stringify({ docTypeId: t.id, milestone, length, instructions: instructions || undefined, referenceDocumentId: refs[t.id] || undefined, subject: t.subject, secondLanguage: secondLanguage || undefined }),
         });
         const j = await res.json();
         if (!res.ok) throw new Error(j.error);
@@ -316,7 +317,7 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
                       <div key={t.id} className="flex flex-wrap items-center gap-2 py-1">
                         <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                           <input type="checkbox" className="h-4 w-4" checked={picked.has(t.id)} onChange={() => toggle(t.id)} />
-                          <span><span className="mr-2 font-mono text-xs text-gray-400">{t.ref}</span>{t.title}</span>
+                          <span><span className="mr-2 font-mono text-xs text-gray-400">{t.ref}</span>{t.title}{t.shopFloor && secondLanguage ? <span className="ml-1 text-xs text-brand-700">{secondLanguage === "mr" ? "· मराठी" : "· हिंदी"}</span> : null}</span>
                           {have.has(t.id) && <span className="chip bg-gray-100 text-gray-600">exists</span>}
                         </label>
                         {picked.has(t.id) && t.perItem && (
@@ -345,6 +346,12 @@ function GenerateDialog({ project, milestone, existing, references, onClose }: {
                   <label className="label">Length</label>
                   <select className="input" value={length} onChange={(e) => setLength(e.target.value)}>
                     <option value="short">Short</option><option value="standard">Standard</option><option value="detailed">Detailed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Shop-floor checksheets</label>
+                  <select className="input" value={secondLanguage} onChange={(e) => setSecondLanguage(e.target.value as "" | "mr" | "hi")}>
+                    <option value="">English only</option><option value="mr">English + Marathi</option><option value="hi">English + Hindi</option>
                   </select>
                 </div>
                 <div className="min-w-0 flex-1">

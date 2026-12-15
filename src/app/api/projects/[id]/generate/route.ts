@@ -35,7 +35,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // 1. draft
     const subject = typeof body.subject === "string" && body.subject.trim() ? body.subject.trim().slice(0, 120) : undefined;
     if (dt.perItem && !subject) throw new HttpError(400, `Name the ${dt.perItem.kind} for ${dt.title}.`);
-    const gen = await generateDocument({ project, docTypeId: dt.id, length, instructions: body.instructions, referenceText, subject });
+    const gen = await generateDocument({ project, docTypeId: dt.id, length, instructions: body.instructions, referenceText, subject,
+      secondLanguage: body.secondLanguage === "mr" || body.secondLanguage === "hi" ? body.secondLanguage : undefined });
     await logUsage(supabase, user.id, id, gen.usage);
     let content: DocumentContent = subject ? { ...gen.content, title: `${dt.title} – ${subject}` } : gen.content;
 

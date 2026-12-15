@@ -232,6 +232,8 @@ export interface DocType {
   mustInclude: string[];
   /** Made once per machine, process or area; the consultant lists the items. */
   perItem?: PerItem;
+  /** Filled or read by operators on the shop floor; may carry a second language (Marathi/Hindi). */
+  shopFloor?: boolean;
 }
 
 export interface PerItem { kind: "machine" | "process" | "area"; profileKey?: "machines" | "processes" }
@@ -550,6 +552,14 @@ const SILVER_REF: Record<string, string> = {
 export function refFor(dt: DocType, level: Level): string {
   return level === "silver" ? SILVER_REF[dt.id] ?? dt.ref : dt.ref;
 }
+
+/** Checksheets, records, logs and displays that operators use; these may be bilingual. */
+const SHOP_FLOOR = new Set([
+  "restroom-checksheet", "housekeeping-record", "swachh-communication", "swachh-audit-checksheet",
+  "safety-aspect-checksheet", "ppe-matrix", "near-miss-log", "safety-training", "qcd-targets", "pm-report",
+  "process-sop-item", "critical-process-log", "induction-record", "training-feedback", "supply-chain-communication",
+]);
+for (const dt of DOC_TYPES) if (SHOP_FLOOR.has(dt.id)) dt.shopFloor = true;
 
 export const docTypeById = (id: string) => DOC_TYPES.find((x) => x.id === id);
 export const parameterById = (id: string) => PARAMETERS.find((x) => x.id === id);
