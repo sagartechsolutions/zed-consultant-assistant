@@ -1,8 +1,44 @@
-# ZED Consultant Assistant
+# STS ZED Assistance
 
-An installable web app (PWA) that prepares ZED handholding documents (M1, M2, M3) for MSMEs.
-Each document is written fresh for the company from a short profile, checked for repeated
-sentences across companies, and stays under the consultant's control until finalized.
+An installable web app (PWA, phone and computer) for ZED handholding consultancy.
+M1 is a baseline report: consultant observations per parameter become polished portal text.
+M2 and M3 documents are prepared one at a time (or as a queue you can pause and stop), each written
+for the company from its profile, questionnaire answers and employee list, checked for repeated sentences
+across companies, and kept under the consultant's control until finalized.
+
+## Accounts and roles
+
+- Nobody can sign up. The database refuses any account that the admin did not create
+  (`handle_new_user` in `0008_accounts_msme_formats.sql`).
+- **Main admin** (one account, `is_owner`): everything, and the only one who can make or remove admins.
+- **Admin**: sees every MSME, creates consultant and MSME logins, resets passwords, switches logins off, allots MSMEs.
+- **Consultant**: works on the MSMEs they lead or are added to.
+- **MSME login**: the company's own login. It is linked to one or more company projects and can be on a project
+  with several consultants. It can fill the profile, questionnaire and employees, and prepare and edit drafts;
+  only a consultant can finalize.
+- Logins are created in **Admin > Logins** through the `admin-users` edge function (deployed with JWT check off;
+  the function checks the caller itself). New logins get a temporary password and must set their own at first sign-in.
+  Automatic emails need the edge function secrets `RESEND_API_KEY` and `MAIL_FROM`; without them the admin
+  sends the details with the Copy, Email app or WhatsApp buttons.
+
+## Saved formats and token saving
+
+- When a document is approved, "Save as my format" keeps its look and structure (headings, table columns, order),
+  never its company data (the company name becomes `{Company}`).
+- Next time the same document type is prepared for another MSME: a fill-in form (checksheet, log, record) is copied
+  with **no AI at all**; other documents follow the saved outline on the cheaper model; only documents with no
+  saved format are written fresh on the main model.
+- Formats can be shared with all consultants (**My formats** page).
+
+## Offline
+
+- Inputs (observations, questionnaire, employees, profile notes) are saved on the device when there is no internet
+  and sent automatically when it is back (`src/lib/offline.ts`; the sidebar shows the sync state).
+- Pages opened before still open offline (`public/sw.js`). AI needs internet.
+
+## Print
+
+- Every document is A4 with Word's Normal margins (2.54 cm), on screen, in print/PDF and in Word export.
 
 ## What works in this first version (Phase 1 MVP)
 
@@ -18,7 +54,7 @@ sentences across companies, and stays under the consultant's control until final
 - Edit in the app (block editor) or ask the AI to change a draft by text or voice
 - Finalize = locked forever (enforced by the database, not only the screen). Drafts are "deleted" only after two confirmations and moved to Archive with a label; finalized documents can only be deactivated into Archive
 - Export to Word (.docx) with document control header and page numbers; Print / Save as PDF from the browser
-- ZED assistant chat on every screen, aware of the current MSME
+- STS ZED Assistance chat on every screen (streamed answers, English, Marathi or Hindi, voice), aware of the current MSME
 - AI token use recorded per MSME
 
 - Letterhead banner or logo upload per MSME (Format & style tab), used on screen, in print and in Word
@@ -40,7 +76,7 @@ sentences across companies, and stays under the consultant's control until final
 
 1. Create a Supabase project. In the SQL editor, run `supabase/migrations/0001_init.sql`.
 2. Copy `.env.example` to `.env.local` and fill in the Supabase URL, publishable key and `ANTHROPIC_API_KEY`.
-3. `npm install` then `npm run dev`, open http://localhost:3000 and create your consultant account.
+3. `npm install` then `npm run dev`. Accounts are created by the admin only (see Accounts and roles).
 4. Deploy on Vercel (recommended, because document generation can take up to a few minutes per call):
    import the GitHub repo, add the same environment variables, deploy.
 
@@ -64,8 +100,10 @@ sentences across companies, and stays under the consultant's control until final
 - `src/lib/zed/sectors.ts`: sector items from the official ZED guidance documents for NIC divisions 10–33.
   Set the sector on a project to steer documents towards what assessors in that sector check.
 - Document numbers follow `PREFIX/ref/CODE`, e.g. `SE/3.2.1/HIRA`. Registers print landscape; High/Medium/Low cells are coloured.
-- Run the migrations in order: `0001_init.sql`, `0002_sector_docno.sql`, `0003_portal_entries.sql`, `0004_docno_pattern_subject.sql`, `0005_team_letterhead.sql`, `0006_project_insert_fix.sql`, `0007_admin.sql`.
-- The first consultant to sign up becomes the admin. Admins open **Admin** in the header to see every MSME project, change roles, switch access off or on, and see AI usage. At least one active admin is always kept.
+- Run the migrations in order, `0001` to `0008`. Before `0008`, run
+  `select set_config('app.owner_email', '<main admin email>', false);` in the same session to choose the main admin
+  (otherwise the earliest admin becomes the main admin). Then deploy `supabase/functions/admin-users`.
+- Hosting: Vercel, region `bom1` (Mumbai) in `vercel.json`, next to the Supabase project in ap-south-1.
 - M1 has no documents: consultants enter observations per parameter and the AI polishes them into portal text. Documents are generated for M2 and M3 only.
 
 ## Portal text (M1, M2, M3)

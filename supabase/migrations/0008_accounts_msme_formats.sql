@@ -13,9 +13,14 @@ alter table public.consultants
   add column if not exists must_change_password boolean not null default false,
   add column if not exists created_by uuid references public.consultants(id) on delete set null;
 
--- The main admin is the current earliest admin. Every other admin becomes a consultant.
-update public.consultants set is_owner = true
-  where id = (select id from public.consultants where role = 'admin' order by created_at limit 1)
+-- The main admin: the account whose email is given in the setting app.owner_email when this runs
+-- (select set_config('app.owner_email', '<email>', true) first), otherwise the earliest admin.
+-- Every other admin becomes a consultant.
+update public.consultants set is_owner = true, role = 'admin', is_active = true
+  where id = coalesce(
+      (select id from public.consultants
+        where lower(email) = lower(nullif(current_setting('app.owner_email', true), '')) limit 1),
+      (select id from public.consultants where role = 'admin' order by created_at limit 1))
     and not exists (select 1 from public.consultants where is_owner);
 create unique index if not exists consultants_one_owner on public.consultants ((true)) where is_owner;
 update public.consultants set role = 'consultant' where role = 'admin' and not is_owner;
@@ -200,7 +205,7 @@ alter table public.format_templates enable row level security;
 create policy "formats read" on public.format_templates for select
   using (consultant_id = auth.uid() or public.is_admin() or (shared and public.is_staff()));
 create policy "formats insert" on public.format_templates for insert
-  with check (consultant_id = auth.uid() and public.is_active_consultant());
+  with check (consultant_id = auth.uid() and public.is_staff());
 create policy "formats update" on public.format_templates for update
   using (consultant_id = auth.uid() or public.is_admin()) with check (consultant_id = auth.uid() or public.is_admin());
 create policy "formats delete" on public.format_templates for delete
