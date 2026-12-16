@@ -12,6 +12,7 @@ import { answeredCount, questionsFor } from "@/lib/zed/questions";
 import { showIso } from "@/lib/zed/control";
 import type { Level, Milestone } from "@/lib/zed/types";
 import type { DocRow, ProjectRow } from "./ProjectWorkspace";
+import { subjectsFor, type CompanyDetails } from "@/lib/zed/details";
 
 interface PlanRow { key: string; dt: DocType; subject?: string; doc?: DocRow }
 interface Group { key: string; no: number | null; name: string; rows: PlanRow[] }
@@ -23,8 +24,8 @@ const refKey = (ref: string) => ref.split(".").map((x) => (/^\d+$/.test(x) ? x.p
  * Documents for M2 and M3, as a step-by-step plan: one document at a time, in requirement order,
  * with an optional run of several in a row that can be paused or stopped.
  */
-export function DocumentPlan({ project, documents, templates, references, answers, userId, canFinalize, initialPrepare, initialMilestone }: {
-  project: ProjectRow; documents: DocRow[]; templates: TemplateRow[]; references: RefRow[];
+export function DocumentPlan({ project, details, documents, templates, references, answers, userId, canFinalize, initialPrepare, initialMilestone }: {
+  project: ProjectRow; details: CompanyDetails; documents: DocRow[]; templates: TemplateRow[]; references: RefRow[];
   answers: Record<number, Record<string, string>>; userId: string; canFinalize: boolean; initialPrepare?: string; initialMilestone?: Milestone;
 }) {
   const router = useRouter();
@@ -49,8 +50,11 @@ export function DocumentPlan({ project, documents, templates, references, answer
       if (!out.has(gk)) out.set(gk, { key: gk, no: p?.no ?? null, name: p ? p.name : "Milestone documents", rows: [] });
       const g = out.get(gk)!;
       if (dt.perItem) {
-        const fromProfile = dt.perItem.profileKey ? project.profile?.[dt.perItem.profileKey] : undefined;
+        // The real list from Company details comes first; the company notes are used only while it is empty.
+        const fromDetails = subjectsFor(details, dt.perItem.kind);
+        const fromProfile = !fromDetails.length && dt.perItem.profileKey ? project.profile?.[dt.perItem.profileKey] : undefined;
         const subjects = new Set<string>([
+          ...fromDetails,
           ...(Array.isArray(fromProfile) ? fromProfile.map((x) => (typeof x === "string" ? x : String(Object.values(x as object)[0] ?? ""))) : []),
           ...live.filter((d) => d.doc_type === dt.id && d.subject).map((d) => d.subject!),
           ...(extra[dt.id] ?? []),
@@ -65,7 +69,7 @@ export function DocumentPlan({ project, documents, templates, references, answer
       }
     }
     return [...out.values()].sort((a, b) => a.key.localeCompare(b.key));
-  }, [documents, milestone, project.target_level, project.profile, extra]);
+  }, [documents, milestone, project.target_level, project.profile, details, extra]);
 
   const rows = groups.flatMap((g) => g.rows);
   const ready = rows.filter((r) => !r.dt.perItem || r.subject);
@@ -242,6 +246,12 @@ export function DocumentPlan({ project, documents, templates, references, answer
                 {g.rows.filter((r) => r.dt.perItem).map((r) => r.dt).filter((dt, i, a) => a.indexOf(dt) === i).map((dt) => (
                   <AddSubject key={dt.id} kind={dt.perItem!.kind} title={dt.title} onAdd={(s) => setExtra((x) => ({ ...x, [dt.id]: [...(x[dt.id] ?? []), s] }))} />
                 ))}
+                {g.rows.some((r) => r.dt.perItem) && (
+                  <p className="text-xs text-slate-500">
+                    The {[...new Set(g.rows.filter((r) => r.dt.perItem).map((r) => r.dt.perItem!.kind))].map((k) => (k === "process" ? "process steps" : `${k}s`)).join(" and ")} listed here come from{" "}
+                    <a className="font-semibold text-brand-700 underline" href="?tab=profile">Company details</a>. Add them there once with their IDs; every machine-wise, process-wise and zone-wise document then follows.
+                  </p>
+                )}
               </div>
             )}
           </section>

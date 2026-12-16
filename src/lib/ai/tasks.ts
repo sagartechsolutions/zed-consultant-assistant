@@ -38,6 +38,10 @@ export interface ProjectContext {
   nicDivision?: number | null;
   /** Compact employee list: "Name (Designation, Department, ZED role)" */
   people?: string;
+  /** Company details (machines, instruments, products, process flow …) as compact text */
+  details?: string;
+  /** Keys of the company-detail sections that have entries */
+  detailsFilled?: string[];
 }
 
 export function companyContext(p: ProjectContext): string {
@@ -52,6 +56,7 @@ export function companyContext(p: ProjectContext): string {
     sectorNotes(p.nicDivision, parametersFor(p.targetLevel).map((x) => x.no)),
     p.understanding ? `Confirmed understanding: ${p.understanding}` : "",
     p.people ? `People (use these real names and roles where a person is needed): ${p.people}` : "",
+    p.details ?? "",
     `Writing tone: ${p.writingTone}`,
     p.consultantStyle ? `Consultant's style notes: ${p.consultantStyle}` : "",
   ].filter(Boolean).join("\n");
@@ -63,9 +68,12 @@ export function companyContext(p: ProjectContext): string {
 
 const ProfileSchema = z.object({
   businessDescription: z.string(),
+  scope: z.string().describe("Scope of the organisation in one sentence, e.g. 'Manufacture and supply of …'; empty if not clear"),
   products: z.array(z.string()),
-  processes: z.array(z.string()),
+  processes: z.array(z.string()).describe("Process steps in their real order, from raw material to dispatch"),
   machines: z.array(z.string()),
+  instruments: z.array(z.string()).describe("Measuring instruments and gauges mentioned"),
+  areas: z.array(z.string()).describe("Plant areas or zones, e.g. Machine shop, Store, Dispatch"),
   rawMaterials: z.array(z.string()),
   customers: z.array(z.string()),
   teamTotal: z.number().int(),
@@ -182,7 +190,7 @@ export async function generateDocument(input: {
 
   const parts = [
     `Write: ${dt.title}${input.subject ? ` for ${input.subject}` : ""} (document ${dt.ref})`,
-    input.subject ? `This document covers only ${input.subject} at this company. Use what is typical and safe for it, and leave blanks for details not given (make, model, settings).` : "",
+    input.subject ? `This document covers only ${input.subject} at this company. Where the company details list it, use that row exactly (ID, make, capacity, location, machine, checks). For anything not given, use what is typical and safe for it, and leave blanks for details to fill by hand (make, model, settings).` : "",
     param ? `ZED parameter: ${param.no}. ${param.name}` : `Milestone document (${dt.milestones.join("/")})`,
     req ? `Requirement ${req.no}: ${req.text}. Assessor looks for: ${req.evidence.join("; ")}.` : "",
     `It must cover:\n${dt.mustInclude.map((m) => `- ${m}`).join("\n")}`,
@@ -251,6 +259,45 @@ export async function reviseDocument(input: {
   checkStop(msg);
   if (!msg.parsed_output) throw new Error("Could not read the AI response.");
   return { content: msg.parsed_output, usage: usageOf("revise", model, msg.usage) };
+}
+
+// ---------------------------------------------------------------------------
+// Company details read from a photo or PDF of a register (machine list, calibration list, …)
+// ---------------------------------------------------------------------------
+
+export async function readDetailRows(input: {
+  msmeName: string;
+  title: string;
+  noun: string;
+  columns: { key: string; label: string; hint?: string }[];
+  attachment: { mediaType: string; data: string };
+}): Promise<{ rows: Record<string, string>[]; usage: UsageRecord }> {
+  const model = MODEL_LIGHT;
+  const Row = z.object(Object.fromEntries(input.columns.map((c) => [c.key, z.string()])) as Record<string, z.ZodString>);
+  const Schema = z.object({ rows: z.array(Row) });
+  const blocks = attachmentBlocks(input.attachment);
+  if (!blocks.length) throw new Error("Choose a photo (JPG or PNG) or a PDF.");
+  const msg = await anthropic().beta.messages.parse({
+    model,
+    max_tokens: 12000,
+    output_config: { effort: "low", format: betaZodOutputFormat(Schema) },
+    messages: [{
+      role: "user",
+      content: [
+        ...blocks,
+        { type: "text", text:
+          `This is a photo, scan or PDF from ${input.msmeName} (a register, list, bill or certificate). ` +
+          `Read the ${input.title.toLowerCase()} from it: one row per ${input.noun}, in the order shown.\n` +
+          `Columns: ${input.columns.map((c) => `${c.key} = ${c.label}${c.hint ? ` (${c.hint})` : ""}`).join("; ")}.\n` +
+          "Copy names, ID numbers, ranges, dates and values exactly as written. Write English (translate Marathi or Hindi words). " +
+          "Use an empty string where a value is not shown. Do not add anything that is not in the file. " +
+          "If the file has no such list, return no rows." },
+      ],
+    }],
+  });
+  checkStop(msg);
+  const rows = (msg.parsed_output?.rows ?? []).filter((r) => Object.values(r).some((v) => String(v).trim()));
+  return { rows, usage: usageOf("read-details", model, msg.usage) };
 }
 
 // ---------------------------------------------------------------------------

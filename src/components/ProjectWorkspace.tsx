@@ -7,7 +7,7 @@ import { StylePicker } from "./StylePicker";
 import { BrandingPanel, TeamPanel } from "./ProjectExtras";
 import { DocumentPlan, StatusPill } from "./DocumentPlan";
 import { QuestionnaireTab } from "./QuestionnaireTab";
-import { PeopleTab } from "./PeopleTab";
+import { CompanyDetailsPanel } from "./CompanyDetails";
 import { Avatar } from "./Shell";
 import { Icon, type IconName } from "./Icon";
 import type { RefRow, TemplateRow } from "./PreparePanel";
@@ -15,7 +15,10 @@ import { parametersFor } from "@/lib/zed/catalogue";
 import { SECTORS } from "@/lib/zed/sectors";
 import { STYLES } from "@/lib/zed/styles";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { filePayload } from "@/lib/upload";
 import type { Milestone } from "@/lib/zed/types";
+import { pendingValues } from "@/lib/offline";
+import { DETAIL_SECTIONS, type CompanyDetails, type DetailFields, type DetailRow } from "@/lib/zed/details";
 
 export interface ProjectRow {
   id: string; msme_name: string; target_level: "silver" | "gold"; address: string | null;
@@ -37,18 +40,33 @@ const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: "m1", label: "M1 report", icon: "clipboard" },
   { id: "documents", label: "M2 / M3 documents", icon: "file" },
   { id: "questionnaire", label: "Questionnaire", icon: "question" },
-  { id: "people", label: "Employees", icon: "users" },
   { id: "format", label: "Format", icon: "palette" },
   { id: "team", label: "Team", icon: "user" },
   { id: "archive", label: "Archive", icon: "archive" },
 ];
 
-export function ProjectWorkspace({ project, documents, references, templates, answers, team, tokens, me, initialTab, initialPrepare, initialMilestone }: {
+export function ProjectWorkspace({ project, documents, references, templates, answers, team, tokens, me, initialTab, initialPrepare, initialMilestone, details: initialDetails, employeeCount }: {
   project: ProjectRow; documents: DocRow[]; references: RefRow[]; templates: TemplateRow[];
+  details: CompanyDetails; employeeCount: number;
   answers: Record<number, Record<string, string>>; team: TeamRow[]; tokens: number;
   me: { id: string; role: "consultant" | "sme" | "admin" }; initialTab?: string; initialPrepare?: string; initialMilestone?: Milestone;
 }) {
-  const [tab, setTab] = useState(() => TABS.some((t) => t.id === initialTab) ? initialTab! : project.understanding_confirmed_at ? "documents" : "profile");
+  // The old Employees tab now lives inside Company details
+  const [tab, setTab] = useState(() => initialTab === "people" ? "profile" : TABS.some((t) => t.id === initialTab) ? initialTab! : project.understanding_confirmed_at ? "documents" : "profile");
+  const [details, setDetails] = useState<CompanyDetails>(initialDetails);
+  const [employees, setEmployees] = useState(employeeCount);
+  useEffect(() => {
+    (async () => {
+      // edits made offline on this device and not yet synced win over the server copy
+      const merged = { ...initialDetails };
+      for (const s of DETAIL_SECTIONS) {
+        const p = pendingValues<{ data: DetailRow[] | DetailFields }>(`details:${project.id}:${s.key}`);
+        if (p) merged[s.key] = p.data;
+      }
+      setDetails(merged);
+    })();
+  }, [initialDetails, project.id]);
+  const changeDetail = (key: string, value: DetailRow[] | DetailFields) => setDetails((d) => ({ ...d, [key]: value }));
   const archived = documents.filter((d) => d.status === "archived");
   const sector = SECTORS.find((x) => x.division === project.nic_division);
   const staff = true;
@@ -85,13 +103,18 @@ export function ProjectWorkspace({ project, documents, references, templates, an
         ))}
       </nav>
 
-      {tab === "profile" && <ProfileTab project={project} onConfirmed={() => go("documents")} />}
+      {tab === "profile" && (
+        <div className="space-y-5">
+          <ProfileTab project={project} onConfirmed={() => go("documents")} />
+          <CompanyDetailsPanel projectId={project.id} profile={project.profile} details={details} onChange={changeDetail}
+            employees={employees} onEmployees={setEmployees} initialOpen={initialTab === "people" ? "employees" : undefined} />
+        </div>
+      )}
       {tab === "m1" && <M1Card project={project} />}
       {tab === "documents" && (project.understanding_confirmed_at
-        ? <DocumentPlan project={project} documents={documents} templates={templates} references={references} answers={answers} userId={me.id} canFinalize={staff} initialPrepare={initialPrepare} initialMilestone={initialMilestone} />
+        ? <DocumentPlan project={project} details={details} documents={documents} templates={templates} references={references} answers={answers} userId={me.id} canFinalize={staff} initialPrepare={initialPrepare} initialMilestone={initialMilestone} />
         : <NeedsProfile go={go} />)}
       {tab === "questionnaire" && <QuestionnaireTab project={project} answers={answers} />}
-      {tab === "people" && <PeopleTab projectId={project.id} />}
       {tab === "format" && <FormatTab project={project} templates={templates} userId={me.id} />}
       {tab === "team" && staff && <TeamPanel project={project} me={me} team={team} />}
       {tab === "archive" && <ArchiveTab project={project} docs={archived} />}
@@ -163,16 +186,10 @@ function ProfileTab({ project, onConfirmed }: { project: ProjectRow; onConfirmed
     setBusy("Reading and understanding the company…"); setErr(null);
     if (!navigator.onLine) { setBusy(null); setErr("You are offline. Your notes are kept on this device; press again when the network is back."); return; }
     try {
-      let filePayload: { name: string; mediaType: string; data: string } | undefined;
-      if (file) {
-        if (file.size > 4 * 1024 * 1024) throw new Error("File is larger than 4 MB. Upload a smaller PDF or photo.");
-        const buf = new Uint8Array(await file.arrayBuffer());
-        let bin = ""; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
-        filePayload = { name: file.name, mediaType: file.type, data: btoa(bin) };
-      }
+      const upload = file ? await filePayload(file) : undefined;
       const res = await fetch(`/api/projects/${project.id}/understand`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes, file: filePayload }),
+        body: JSON.stringify({ notes, file: upload }),
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error);

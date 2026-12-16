@@ -5,6 +5,7 @@ import { docTypeById, parameterById } from "@/lib/zed/catalogue";
 import { PRESENTATIONS, type Presentation } from "@/lib/zed/styles";
 import { answersText } from "@/lib/zed/questions";
 import { formFromSkeleton, skeletonText, type Skeleton } from "@/lib/zed/skeleton";
+import { DOC_USES } from "@/lib/zed/details";
 import { fingerprints, replaceSentences } from "@/lib/uniqueness";
 import type { DocLength, DocumentContent } from "@/lib/zed/types";
 
@@ -86,8 +87,10 @@ async function run(req: Request, id: string, send: (e: Event) => void) {
   let tokens = 0;
   let rewritten = 0;
 
-  // 1. Approved blank form: no AI needed.
-  if (skeleton?.form && !dt.perItem && !b.instructions && !b.secondLanguage) {
+  // 1. Approved blank form: no AI needed. Not when this document lists real rows from Company details
+  //    (machines, instruments, products …): then the form is followed but written with those rows.
+  const usesDetails = DOC_USES[dt.id] ? (project.detailsFilled ?? []).includes(DOC_USES[dt.id]) : false;
+  if (skeleton?.form && !dt.perItem && !b.instructions && !b.secondLanguage && !usesDetails) {
     content = formFromSkeleton(skeleton, project.msmeName, subject);
     how = "no-ai";
     send({ type: "stage", stage: "writing", label: "Using your approved form (no AI needed)" });

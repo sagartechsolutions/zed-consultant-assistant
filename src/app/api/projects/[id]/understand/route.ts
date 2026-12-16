@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/supabase/server";
 import { jsonError, loadProject, logUsage } from "@/lib/data";
 import { understandCompany } from "@/lib/ai/tasks";
+import { DETAIL_SECTIONS, fieldsFromProfile, rowsFromProfile } from "@/lib/zed/details";
 
 export const maxDuration = 120;
 
@@ -51,6 +52,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       understanding_confirmed_at: null,
     }).eq("id", id);
     if (error) throw error;
+
+    // Start the Company details lists from what the notes mention. Only lists never touched before:
+    // anything the consultant entered or cleared is left exactly as it is.
+    const starters = DETAIL_SECTIONS.flatMap((sec): { project_id: string; section: string; data: unknown }[] => {
+      if (sec.kind === "fields") {
+        const f = fieldsFromProfile(result.profile);
+        return Object.keys(f).length ? [{ project_id: id, section: sec.key, data: f }] : [];
+      }
+      if (sec.kind !== "list") return [];
+      const rows = rowsFromProfile(result.profile, sec.key).map((r) => ({ ...r, id: crypto.randomUUID().slice(0, 8) }));
+      return rows.length ? [{ project_id: id, section: sec.key, data: rows }] : [];
+    });
+    if (starters.length) {
+      const { error: e2 } = await supabase.from("company_details").upsert(starters, { onConflict: "project_id,section", ignoreDuplicates: true });
+      if (e2) console.error("company details starters", e2);
+    }
     return Response.json(result);
   } catch (e) {
     return jsonError(e);

@@ -9,7 +9,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const tab = sp.tab;
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
   const { supabase, me } = await requireMe();
-  const [{ data: project }, { data: documents }, { data: references }, { data: usage }, { data: templates }, { data: answers }, { data: members }] = await Promise.all([
+  const [{ data: project }, { data: documents }, { data: references }, { data: usage }, { data: templates }, { data: answers }, { data: members }, { data: details }, { count: employeeCount }] = await Promise.all([
     supabase.from("projects").select("*").eq("id", id).single(),
     supabase.from("documents").select("id, doc_type, milestone, parameter, title, status, archive_label, updated_at, version, subject").eq("project_id", id).order("created_at"),
     supabase.from("documents").select("id, doc_type, title, projects!inner(msme_name)").eq("status", "final").neq("project_id", id).limit(300),
@@ -17,6 +17,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
     supabase.from("format_templates").select("id, doc_type, name, style_id, shared, consultant_id, times_used").order("updated_at", { ascending: false }),
     supabase.from("param_answers").select("parameter_no, answers").eq("project_id", id),
     supabase.from("project_members").select("consultant_id, member_role").eq("project_id", id),
+    supabase.from("company_details").select("section, data").eq("project_id", id),
+    supabase.from("employees").select("id", { count: "exact", head: true }).eq("project_id", id).neq("name", ""),
   ]);
   if (!project) notFound();
   const ids = [project.owner_id, ...(members ?? []).map((m) => m.consultant_id)];
@@ -35,6 +37,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         documents={documents ?? []}
         references={(references ?? []).map((r) => ({ id: r.id, doc_type: r.doc_type, title: r.title, company: (r.projects as unknown as { msme_name: string }).msme_name }))}
         templates={templates ?? []}
+        details={Object.fromEntries((details ?? []).map((d) => [d.section, d.data]))}
+        employeeCount={employeeCount ?? 0}
         answers={Object.fromEntries((answers ?? []).map((a) => [a.parameter_no, a.answers as Record<string, string>]))}
         team={[{ id: project.owner_id, name: name(project.owner_id), role: "lead" as const }, ...(members ?? []).map((m) => ({ id: m.consultant_id, name: name(m.consultant_id), role: m.member_role as "consultant" | "sme" }))]}
         tokens={(usage ?? []).reduce((a, u) => a + u.input_tokens + u.output_tokens, 0)}
